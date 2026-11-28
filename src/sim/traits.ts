@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Background } from './habitat';
 import { clamp } from './geom';
 import type { Rng } from './rng';
 
@@ -138,9 +139,10 @@ export function hueDist(a: number, b: number): number {
 /** How much the chooser likes the other fish, 0..1: its color, and for a male also its size and fins. */
 export function attraction(chooser: Traits, other: Traits, otherSex: Sex): number {
   const c = expressedColor(other, otherSex);
-  const match =
+  const match = Math.min(1,
     0.6 * (1 - 2 * hueDist(c.hue, chooser.prefHue)) +
-    0.4 * (c.pattern === chooser.prefPattern ? 1 : 0);
+    0.4 * (c.pattern === chooser.prefPattern ? 1 : 0) +
+    (c.pattern === 'bands' ? CONFIG.BANDS_APPEAL : 0));
   const [lo, hi] = CONFIG.TRAIT_RANGES.size;
   const male = otherSex === 'M'
     ? (1 - (CONFIG.SIZE_APPEAL * (hi - other.size)) / (hi - lo)) * (1 - CONFIG.FIN_APPEAL * (1 - other.finLength))
@@ -153,10 +155,13 @@ export function accepts(chooser: Traits, other: Traits, otherSex: Sex): boolean 
 }
 
 /** How easily a predator or a fish sees this color against the background, MIN_VISIBILITY..1. */
-export function visibility(c: ColorGenes, bgHue: number, bgBrightness: number): number {
+export function visibility(c: ColorGenes, bg: Background): number {
+  let pattern: number = CONFIG.VIS_PATTERN_MISMATCH;
+  if (c.pattern === 'solid') pattern = 0;
+  else if (c.pattern === bg.texture) pattern = -CONFIG.VIS_PATTERN_MATCH * (1 - 2 * hueDist(c.hue2, bg.hue2));
   const v =
-    CONFIG.VIS_HUE_W * 2 * hueDist(c.hue, bgHue) +
-    CONFIG.VIS_BRIGHT_W * Math.abs(c.brightness - bgBrightness) +
-    (c.pattern === 'solid' ? 0 : CONFIG.VIS_PATTERN_BONUS);
+    CONFIG.VIS_HUE_W * 2 * hueDist(c.hue, bg.hue) +
+    CONFIG.VIS_BRIGHT_W * Math.abs(c.brightness - bg.brightness) +
+    pattern;
   return Math.min(1, Math.max(CONFIG.MIN_VISIBILITY, v));
 }

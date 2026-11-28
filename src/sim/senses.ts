@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Background } from './habitat';
 import { clamp, wrapAngle } from './geom';
 import type { SpatialGrid } from './spatial';
 import type { Fish } from './fish';
@@ -16,7 +17,7 @@ export interface SenseContext {
   predators: SensingPredator[];
   alarms: { x: number; y: number; tick: number }[];
   tick: number;
-  bg(x: number, y: number): { hue: number; brightness: number };
+  bg(x: number, y: number): Background;
   tankW: number;
   tankH: number;
 }
@@ -104,7 +105,7 @@ function within(p: { x: number; y: number }, x: number, y: number, r: number): b
   return dx * dx + dy * dy <= r * r;
 }
 
-function feel(f: SensingFish, mx: number, my: number, speed: number, maxSpeed: number): void {
+function feel(f: SensingFish, mx: number, my: number, speed: number, maxSpeed: number, gain: number): void {
   const dx = mx - f.x, dy = my - f.y;
   const d = Math.hypot(dx, dy);
   if (speed <= CONFIG.LATERAL_MIN_SPEED || d >= CONFIG.LATERAL_RADIUS) return;
@@ -114,7 +115,7 @@ function feel(f: SensingFish, mx: number, my: number, speed: number, maxSpeed: n
     abs <= CONFIG.LATERAL_FRONT_HALF_ANGLE ? 0
     : abs >= Math.PI - CONFIG.LATERAL_FRONT_HALF_ANGLE ? 1
     : bearing < 0 ? 2 : 3;
-  lateral[quadrant] += Math.min(1, speed / maxSpeed) * (1 - d / CONFIG.LATERAL_RADIUS);
+  lateral[quadrant] += gain * Math.min(1, speed / maxSpeed) * (1 - d / CONFIG.LATERAL_RADIUS);
 }
 
 /** Direction of vision ray i, spread evenly across the view angle. */
@@ -153,7 +154,7 @@ export function sense(f: SensingFish, ctx: SenseContext, out: Float32Array): voi
     if (o === f) continue;
     const color = expressedColor(o.traits, o.sex);
     const bg = ctx.bg(o.x, o.y);
-    const range = viewRange * visibility(color, bg.hue, bg.brightness);
+    const range = viewRange * visibility(color, bg);
     const d = castAt(f, CH_FISH, o.x, o.y, o.traits.size, range);
     if (d < mateDist && o.sex !== f.sex) {
       mateDist = d;
@@ -170,10 +171,12 @@ export function sense(f: SensingFish, ctx: SenseContext, out: Float32Array): voi
   }
   out[IN_MATE] = mateAppeal;
 
+  // Noise (the bubbles) masks the lateral line.
+  const gain = 1 - ctx.bg(f.x, f.y).noise;
   for (const o of ctx.fish.query(f.x, f.y, CONFIG.LATERAL_RADIUS)) {
-    if (o !== f) feel(f, o.x, o.y, o.speed, o.traits.maxSpeed);
+    if (o !== f) feel(f, o.x, o.y, o.speed, o.traits.maxSpeed, gain);
   }
-  for (const p of ctx.predators) feel(f, p.x, p.y, p.speed, p.maxSpeed);
+  for (const p of ctx.predators) feel(f, p.x, p.y, p.speed, p.maxSpeed, gain);
   for (let q = 0; q < 4; q++) out[IN_LATERAL + q] = Math.min(1, lateral[q]);
 
   out[IN_SMELL] = (left - right) / (left + right + CONFIG.SMELL_EPS);

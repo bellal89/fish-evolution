@@ -4,6 +4,7 @@ import { CONFIG } from './config';
 import {
   advanceAge, applyOutputs, createFish, excrete, isDead, maxEnergy, payCost, updateReady, wasteHarm, type Fish,
 } from './fish';
+import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
 import { FertilizerField } from './nutrients';
@@ -35,11 +36,6 @@ type FoodItem = { x: number; y: number; amount: number } & (
 );
 
 interface Alarm { x: number; y: number; tick: number }
-
-// Shared so that bg(), called for every seen fish, does not allocate.
-const WATER_BG = { hue: CONFIG.BG_WATER_HUE, brightness: CONFIG.BG_WATER_BRIGHTNESS } as const;
-const SAND_BG = { hue: CONFIG.BG_SAND_HUE, brightness: CONFIG.BG_SAND_BRIGHTNESS } as const;
-const bg = (_x: number, y: number) => (y < CONFIG.TANK_H - CONFIG.SAND_H ? WATER_BG : SAND_BG);
 
 /**
  * World state as a structured clone stores it (IndexedDB). The clone keeps the
@@ -141,9 +137,9 @@ export class World {
 
     this.senseCtx = {
       food: this.foodGrid, dirt: this.dirtGrid, fish: this.fishGrid, predators: this.predators, alarms: this.alarms,
-      tick: 0, bg, tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
+      tick: 0, bg: makeBackground(this.food.rocks), tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
     };
-    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg };
+    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg };
   }
 
   save(): WorldSave {

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { InnovationTracker, createMinimalGenome } from '../../src/neat/genome';
 import { CONFIG } from '../../src/sim/config';
+import { makeBackground } from '../../src/sim/habitat';
 import { createFish, type Fish } from '../../src/sim/fish';
 import {
   ScriptedPredator, canSwallow, createPredator, stepPredator, type PredatorView,
@@ -15,7 +16,7 @@ const W = CONFIG.TANK_W, H = CONFIG.TANK_H;
 const rng = new Rng(4);
 const tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
 const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker);
-const bg = () => ({ hue: CONFIG.BG_WATER_HUE, brightness: 0.5 });
+const bg = makeBackground([]);
 
 function conspicuousFish(id: number, x: number, y: number): Fish {
   const traits = randomTraits(new Rng(id));
@@ -89,7 +90,7 @@ test('predator does not spot a fish it cannot swallow', () => {
 test('well camouflaged fish is spotted only at close range', () => {
   const p = createPredator(400, 300, 0);
   const f = conspicuousFish(1, 400 + CONFIG.PRED_VIEW_RANGE * 0.5, 300);
-  const camo = { hue: CONFIG.BG_WATER_HUE, brightness: 0.5, pattern: 'solid' as const, patternCount: 1, hue2: 0.5 };
+  const camo = { hue: CONFIG.HABITATS.water.hue, brightness: 0.5, pattern: 'solid' as const, patternCount: 1, hue2: 0.5 };
   f.traits.colorM = camo;
   f.traits.colorF = camo;
   new ScriptedPredator().decide(p, view([f]), new Rng(1));

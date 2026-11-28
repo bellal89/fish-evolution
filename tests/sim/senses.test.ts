@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
+import { makeBackground, type Background } from '../../src/sim/habitat';
 import { Rng } from '../../src/sim/rng';
 import {
   INPUT_COUNT,
@@ -30,7 +31,7 @@ function makeCtx(
   fish: SensingFish[],
   food: Food[] = [],
   predators: SensingPredator[] = [],
-  bg = { hue: 0.5, brightness: 0.5 },
+  bg: Background = { hue: 0.5, hue2: 0.5, brightness: 0.5, texture: 'solid', noise: 0 },
   dirt: Food[] = [],
 ): SenseContext {
   const fg = new SpatialGrid<SensingFish>(100, W, H);
@@ -105,8 +106,19 @@ test.each([
   }
 });
 
+test('a fish in the bubbles feels movers weaker', () => {
+  const felt = (x: number) => {
+    const me = makeFish(x, 300);
+    const pred = { x: x + 90, y: 300, speed: 4, maxSpeed: 4, size: 6 };
+    const ctx = makeCtx([me, makeFish(x + 90, 310, { speed: 3 })], [], [pred]);
+    return run(me, { ...ctx, bg: makeBackground([]) })[IN('felt front')];
+  };
+  expect(felt(800)).toBeGreaterThan(0);
+  expect(felt(1500)).toBeCloseTo(felt(800) * (1 - CONFIG.BUBBLE_NOISE));
+});
+
 test('a camouflaged fish is seen at a shorter range than a contrasting fish', () => {
-  const bg = { hue: 0.5, brightness: 0.5 };
+  const bg: Background = { hue: 0.5, hue2: 0.5, brightness: 0.5, texture: 'solid', noise: 0 };
   const color = (hue: number, brightness: number): ColorGenes =>
     ({ hue, brightness, pattern: 'solid', patternCount: 1, hue2: 0 });
   const me = makeFish(100, 450);
@@ -194,7 +206,7 @@ test('mate appeal comes only from the opposite sex and grows with male size', ()
     o.traits.size = size;
     return o;
   };
-  const appeal = (o: SensingFish) => run(me, makeCtx([me, o], [], [], { hue: 0.5, brightness: 0 }))[IN('mate appeal')];
+  const appeal = (o: SensingFish) => run(me, makeCtx([me, o], [], [], { hue: 0.5, hue2: 0.5, brightness: 0, texture: 'solid', noise: 0 }))[IN('mate appeal')];
   expect(appeal(other('M'))).toBeGreaterThan(0);
   expect(appeal(other('M', 20))).toBeGreaterThan(appeal(other('M')));
   expect(appeal(other('F'))).toBe(0);

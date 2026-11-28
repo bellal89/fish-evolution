@@ -1,3 +1,5 @@
+import type { Background, Zone } from './habitat';
+
 /** All simulation tuning lives here. */
 export const CONFIG = {
   TANK_W: 1600,
@@ -6,11 +8,21 @@ export const CONFIG = {
 
   /** Sand layer height. */
   SAND_H: 70,
-  /** Background colors for camouflage. The renderer uses the hues. */
-  BG_WATER_HUE: 0.55,
-  BG_SAND_HUE: 0.11,
-  BG_WATER_BRIGHTNESS: 0.5,
-  BG_SAND_BRIGHTNESS: 0.7,
+  /** Share of the tank width, from the left, that is the algae column. */
+  ALGAE_ZONE_FRAC: 0.3,
+  /** Share of the tank width, from the right, that is the bubbles column. */
+  BUBBLE_ZONE_FRAC: 0.3,
+  /** Height of the bottom zone above the floor, in px. */
+  BOTTOM_ZONE_H: 60,
+  /** Lateral-line noise of the bubbles column, 0..1. */
+  BUBBLE_NOISE: 0.6,
+  /** Look of each habitat zone: the colors and the pattern that hides there. */
+  HABITATS: {
+    water: { hue: 0.55, hue2: 0.55, brightness: 0.5, texture: 'solid' },
+    algae: { hue: 0.33, hue2: 0.25, brightness: 0.45, texture: 'stripes' },
+    bubbles: { hue: 0.55, hue2: 0.52, brightness: 0.6, texture: 'spots' },
+    bottom: { hue: 0.11, hue2: 0.08, brightness: 0.6, texture: 'spots' },
+  } as Record<Zone, Omit<Background, 'noise'>>,
 
   // NEAT
   /** Chance to perturb the weights of a mutated genome. */
@@ -56,6 +68,8 @@ export const CONFIG = {
   CHOOSY_MAX: 0.5,
   /** A female finds the smallest male this fraction less attractive than the largest. */
   SIZE_APPEAL: 0.4,
+  /** Every chooser finds a banded coat this much more attractive, added to the match before capping at 1. */
+  BANDS_APPEAL: 0.4,
   /** A female finds a male with the shortest fins this fraction less attractive than one with the longest. */
   FIN_APPEAL: 0.4,
   /** Visibility floor: even perfect camouflage is not invisible. */
@@ -63,8 +77,10 @@ export const CONFIG = {
   /** Visibility weights: hue contrast and brightness contrast with the background. */
   VIS_HUE_W: 0.5,
   VIS_BRIGHT_W: 0.5,
-  /** Visibility bonus for any non-solid pattern. */
-  VIS_PATTERN_BONUS: 0.15,
+  /** Visibility added by a pattern that does not match the background texture (a plain fish pays nothing). */
+  VIS_PATTERN_MISMATCH: 0.15,
+  /** Visibility removed by a pattern matching the background texture, scaled by how close the second tone is. */
+  VIS_PATTERN_MATCH: 0.25,
 
   // Nutrients and food
   /** Fertilizer field resolution. */
