@@ -11,7 +11,7 @@ import { expressedColor, visibility } from './traits';
 
 const WATER_H = CONFIG.TANK_H - CONFIG.SAND_H;
 
-/** Hunts by sight: patrols near the light, stalks a picked fish slowly, then strikes. */
+/** Hunts by sight: patrols the upper water, stalks a picked fish slowly, then strikes. */
 export class ShallowHunter implements PredatorController {
   decide(p: Predator, view: PredatorView, rng: Rng): PredatorAction {
     if (p.state === 'rest') return { turn: 0, thrust: 0 };

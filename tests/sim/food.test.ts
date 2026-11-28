@@ -136,7 +136,7 @@ test('plankton dies off in the dark and dissolves; under the light it lives', ()
   food.plankton = [lit, ...Array.from({ length: 50 }, () => ({ x: W, y: H - CONFIG.SAND_H - 1, vx: 0, vy: 0, amount: 1 }))];
   for (let i = 0; i < 3000; i++) food.step(f, rng);
   expect(food.plankton).toContain(lit);
-  expect(food.plankton.length).toBeLessThan(30); // Dim at the floor, not black: about half die.
+  expect(food.plankton.length).toBeLessThan(30); // Floor light is 1 - LIGHT_DEPTH_FADE = 0.3, not 0, so dark death is slower: with this seed about 26 of 51 survive.
   expect(f.total() + food.total()).toBeCloseTo(51, 6);
 });
 
