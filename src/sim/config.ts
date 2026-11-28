@@ -63,6 +63,8 @@ export const CONFIG = {
   CHOOSY_MAX: 0.5,
   /** A female finds the smallest male this fraction less attractive than the largest. */
   SIZE_APPEAL: 0.4,
+  /** Every chooser finds a banded coat this much more attractive, added to the match before capping at 1. */
+  BANDS_APPEAL: 0.4,
   /** Visibility floor: even perfect camouflage is not invisible. */
   MIN_VISIBILITY: 0.25,
   /** Visibility weights: hue contrast and brightness contrast with the background. */
