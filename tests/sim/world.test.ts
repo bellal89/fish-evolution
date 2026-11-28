@@ -340,7 +340,7 @@ test('restore keeps the leader history', () => {
 
 test('a mating counts once for each sex', () => {
   const w = new World(7);
-  for (let i = 0; i < 2000; i++) w.step();
+  for (let i = 0; i < 2400; i++) w.step();
   expect(w.events.M.matings).toBeGreaterThan(0);
   expect(w.events.F.matings).toBe(w.events.M.matings);
 }, 30_000);
