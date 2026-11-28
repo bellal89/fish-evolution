@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
+import type { Background } from '../../src/sim/habitat';
 import { Rng } from '../../src/sim/rng';
 import {
   accepts,
@@ -109,8 +110,8 @@ test.each([
 
 const algae = { ...CONFIG.HABITATS.algae, noise: 0 };
 // Main colors off the background (base contrast 0.6), so the pattern term is not hidden by the MIN_VISIBILITY floor.
-const coat = (pattern: Pattern, hue2: number): ColorGenes =>
-  ({ hue: algae.hue + 0.4, brightness: algae.brightness + 0.4, pattern, patternCount: 3, hue2 });
+const coat = (pattern: Pattern, hue2: number, bg: Background = algae): ColorGenes =>
+  ({ hue: bg.hue + 0.4, brightness: bg.brightness + 0.4, pattern, patternCount: 3, hue2 });
 
 test('camouflaged color is less visible', () => {
   const bg = { ...CONFIG.HABITATS.water, brightness: 0.3, noise: 0 };
@@ -140,10 +141,8 @@ test('a solid coat on a textured background pays nothing for the pattern', () =>
 test('bands never camouflage', () => {
   for (const h of Object.values(CONFIG.HABITATS)) {
     const bg = { ...h, noise: 0 };
-    // main colors off the background, so the pattern term is not hidden by the MIN_VISIBILITY floor
-    const base: ColorGenes = { hue: h.hue + 0.4, brightness: h.brightness + 0.4, pattern: 'solid', patternCount: 3, hue2: 0 };
-    const baseVis = visibility(base, bg);
-    const bands = visibility({ ...base, pattern: 'bands', hue2: h.hue2 }, bg);
+    const baseVis = visibility(coat('solid', 0, bg), bg);
+    const bands = visibility(coat('bands', h.hue2, bg), bg);
     expect(baseVis).toBeGreaterThan(CONFIG.MIN_VISIBILITY);
     expect(baseVis + CONFIG.VIS_PATTERN_MISMATCH).toBeLessThanOrEqual(1);
     expect(bands).toBeCloseTo(baseVis + CONFIG.VIS_PATTERN_MISMATCH);
