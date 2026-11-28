@@ -93,7 +93,7 @@ export class World {
 
   /**
    * Creates a new world from a seed, or continues a saved one.
-   * With `arena`, it is one side of the arena: its `count` fish get that brain, it has `predators` predators, and its traits are the arena body.
+   * With `arena`, it is one side of the arena: `count` fish with that brain and the arena body, and `predators` predators.
    */
   constructor(from: number | WorldSave, arena?: Brain & { count: number; predators: number }) {
     this.arena = arena !== undefined;

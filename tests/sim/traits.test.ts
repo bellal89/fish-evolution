@@ -85,7 +85,7 @@ test('attraction weighs hue, pattern and brightness', () => {
   expect(attraction(t, female({ ...c, brightness: 0 }), 'F')).toBeCloseTo(0.5);
 });
 
-test('a male is less attractive the smaller he is; a female size does not count', () => {
+test('a male is less attractive the smaller he is; a female's size does not count', () => {
   const t = { ...randomTraits(new Rng(2)), prefHue: 0.3, prefPattern: 'stripes' as const };
   const c: ColorGenes = { hue: 0.3, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0 };
   const [lo, hi] = CONFIG.TRAIT_RANGES.size;

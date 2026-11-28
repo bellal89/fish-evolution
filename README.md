@@ -38,7 +38,7 @@ npx tsx scripts/headless.ts [seed] [ticks]
 
 ## Brain arena
 
-Press **Arena** to compare two brains side by side. The arena shows two copies of the tank with the same start: the same food, rocks, fish positions and predators. Each side has 5 fish that share one brain and 1 predator; change these numbers on the arena bar. All arena fish have the same standard body (each body gene at the middle of its range), so only the brain is different. The fish show the colors of the brain's owner. There is no mating in the arena.
+Press **Arena** to compare two brains side by side. The arena shows two copies of the tank with the same start: the same food, rocks, fish positions and predators. Each side has 5 fish that share one brain, and 1 predator. Change these numbers on the arena bar. All arena fish have the same standard body (each body gene at the middle of its range), so only the brain is different. The fish show the colors of the brain's owner. There is no mating in the arena.
 
 Choose the brain of each side in its list:
 
