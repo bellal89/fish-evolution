@@ -59,7 +59,7 @@ export function createFish(
 export const maxEnergy = (t: Traits): number => CONFIG.ENERGY_CAP_PER_SIZE2 * t.size ** 2;
 
 /** Max speed after the drag of a deep body and, for a male, long fins. */
-export function topSpeed(f: Pick<Fish, 'sex' | 'traits'>): number {
+export function topSpeed(f: Fish): number {
   const { maxSpeed, depth, finLength } = f.traits;
   const [lo, hi] = CONFIG.TRAIT_RANGES.depth;
   const fins = f.sex === 'M' ? 1 - CONFIG.FIN_DRAG * finLength : 1;
