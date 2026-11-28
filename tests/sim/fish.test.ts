@@ -3,7 +3,7 @@ import { InnovationTracker, createMinimalGenome, type Genome } from '../../src/n
 import { addNode, mutateGenome } from '../../src/neat/mutate';
 import { CONFIG } from '../../src/sim/config';
 import {
-  advanceAge, applyOutputs, createFish, excrete, isDead, isMature, payCost, tickCost, updateReady, wasteHarm,
+  advanceAge, applyOutputs, createFish, excrete, isDead, isMature, maxEnergy, payCost, tickCost, updateReady, wasteHarm,
   type Fish,
 } from '../../src/sim/fish';
 import { Rng } from '../../src/sim/rng';
@@ -45,6 +45,14 @@ test('faster fish pays more', () => {
   const slow = mk(f => { f.speed = 1; });
   const fast = mk(f => { f.speed = 3; });
   expect(tickCost(fast)).toBeGreaterThan(tickCost(slow));
+});
+
+test('a full fish lasts without food at least in proportion to its size', () => {
+  const lasts = (size: number) => {
+    const f = mk(g => { g.traits.size = size; g.speed = 2; });
+    return maxEnergy(f.traits) / tickCost(f);
+  };
+  expect(lasts(20) / lasts(6)).toBeGreaterThan(20 / 6);
 });
 
 test('payCost moves energy into gut, total unchanged', () => {
