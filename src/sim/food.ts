@@ -86,12 +86,12 @@ export class FoodSystem {
     }
   }
 
-  /** Plankton spawns where there is fertilizer, more often where the light is stronger. */
+  /** Plankton spawns where there is fertilizer, mostly near the center of the light spot. */
   private spawnPlankton(field: FertilizerField, rng: Rng, tick: number): void {
     for (let i = 0; i < CONFIG.PLANKTON_TRIES; i++) {
       if (this.plankton.length >= CONFIG.PLANKTON_MAX) return;
       const x = rng.range(0, this.w), y = rng.range(0, this.floorY);
-      if (field.at(x, y) <= CONFIG.PLANKTON_FERT_MIN || !rng.chance(lightAt(x, y, tick))) continue;
+      if (field.at(x, y) <= CONFIG.PLANKTON_FERT_MIN || !rng.chance(lightAt(x, y, tick) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
       const amount = field.take(x, y, CONFIG.PLANKTON_AMOUNT);
       this.plankton.push({ x, y, vx: 0, vy: 0, amount });
     }

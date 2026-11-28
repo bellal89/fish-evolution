@@ -4,7 +4,7 @@ import { CONFIG } from '../../src/sim/config';
 import { makeBackground } from '../../src/sim/habitat';
 import { createFish, type Fish } from '../../src/sim/fish';
 import {
-  ScriptedPredator, createPredator, stepPredator, type PredatorView,
+  ScriptedPredator, canSwallow, createPredator, stepPredator, type PredatorView,
 } from '../../src/sim/predator';
 import type { Egg } from '../../src/sim/reproduction';
 import { Rng } from '../../src/sim/rng';
@@ -23,6 +23,7 @@ function conspicuousFish(id: number, x: number, y: number): Fish {
   const color = { hue: 0.05, brightness: 1, pattern: 'stripes' as const, patternCount: 3, hue2: 0.9 };
   traits.colorM = color;
   traits.colorF = color;
+  traits.depth = CONFIG.TRAIT_RANGES.depth[0];
   return createFish(id, x, y, 'M', traits, genome, 50, null);
 }
 
@@ -67,6 +68,22 @@ test('predator ignores fish outside its view cone', () => {
   const behind = conspicuousFish(1, 300, 300);
   const ctl = new ScriptedPredator();
   ctl.decide(p, view([behind]), new Rng(1));
+  expect(p.state).toBe('patrol');
+});
+
+test('the predator swallows only a fish lower than itself', () => {
+  const height = CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
+  const t = randomTraits(new Rng(1));
+  expect(canSwallow({ ...t, size: 10, depth: (height - 0.1) / 10 })).toBe(true);
+  expect(canSwallow({ ...t, size: 10, depth: height / 10 })).toBe(false);
+});
+
+test('predator does not spot a fish it cannot swallow', () => {
+  const p = createPredator(400, 300, 0);
+  const tall = conspicuousFish(1, 600, 300);
+  tall.traits.size = CONFIG.TRAIT_RANGES.size[1];
+  tall.traits.depth = CONFIG.TRAIT_RANGES.depth[1];
+  new ScriptedPredator().decide(p, view([tall]), new Rng(1));
   expect(p.state).toBe('patrol');
 });
 

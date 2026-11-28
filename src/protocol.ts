@@ -12,6 +12,9 @@ export interface FishView {
   size: number;
   sex: Sex;
   color: ColorGenes;
+  /** Body half-height / half-length. */
+  depth: number;
+  finLength: number;
 }
 
 export interface PredatorSnap {

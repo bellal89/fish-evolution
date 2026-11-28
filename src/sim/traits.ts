@@ -36,6 +36,10 @@ export interface Traits {
   prefPattern: Pattern;
   /** 0 = accepts anyone, 1 = very picky. */
   choosiness: number;
+  /** Body half-height / half-length. */
+  depth: number;
+  /** Expressed by males only. */
+  finLength: number;
 }
 
 type Range = readonly [number, number];
@@ -51,6 +55,8 @@ export const SCALAR_KEYS = [
   'investFraction',
   'lifespanTicks',
   'choosiness',
+  'depth',
+  'finLength',
 ] as const;
 
 const TRAIT_KEYS = [...SCALAR_KEYS, 'colorM', 'colorF', 'prefHue', 'prefPattern'] as const;
@@ -130,7 +136,7 @@ export function hueDist(a: number, b: number): number {
   return Math.min(d, 1 - d);
 }
 
-/** How much the chooser likes the other fish, 0..1: its color, and for a male also its size. */
+/** How much the chooser likes the other fish, 0..1: its color, and for a male also its size and fins. */
 export function attraction(chooser: Traits, other: Traits, otherSex: Sex): number {
   const c = expressedColor(other, otherSex);
   const match = Math.min(1,
@@ -138,8 +144,10 @@ export function attraction(chooser: Traits, other: Traits, otherSex: Sex): numbe
     0.4 * (c.pattern === chooser.prefPattern ? 1 : 0) +
     (c.pattern === 'bands' ? CONFIG.BANDS_APPEAL : 0));
   const [lo, hi] = CONFIG.TRAIT_RANGES.size;
-  const size = otherSex === 'M' ? 1 - (CONFIG.SIZE_APPEAL * (hi - other.size)) / (hi - lo) : 1;
-  return match * (0.5 + 0.5 * c.brightness) * size;
+  const male = otherSex === 'M'
+    ? (1 - (CONFIG.SIZE_APPEAL * (hi - other.size)) / (hi - lo)) * (1 - CONFIG.FIN_APPEAL * (1 - other.finLength))
+    : 1;
+  return match * (0.5 + 0.5 * c.brightness) * male;
 }
 
 export function accepts(chooser: Traits, other: Traits, otherSex: Sex): boolean {

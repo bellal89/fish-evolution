@@ -18,6 +18,9 @@ export interface StatPoint {
   topPatternF: Pattern;
   avgSize: number;
   avgSpeed: number;
+  avgDepth: number;
+  /** Fin length of males: only they express it. */
+  avgFinM: number;
   avgHidden: number;
   avgConns: number;
   escapeRate: number;
@@ -73,6 +76,8 @@ export class Stats {
       topPatternF: topPattern(pats(females)),
       avgSize: mean(fish.map(f => f.traits.size)),
       avgSpeed: mean(fish.map(f => f.traits.maxSpeed)),
+      avgDepth: mean(fish.map(f => f.traits.depth)),
+      avgFinM: mean(males.map(f => f.traits.finLength)),
       avgHidden: mean(sizes.map(s => s.hidden)),
       avgConns: mean(sizes.map(s => s.enabledConns)),
       escapeRate: e.attacks > 0 ? e.escapes / e.attacks : 0,

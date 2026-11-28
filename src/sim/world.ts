@@ -8,7 +8,7 @@ import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
 import { FertilizerField } from './nutrients';
-import { ScriptedPredator, createPredator, stepPredator, type Predator, type PredatorView } from './predator';
+import { ScriptedPredator, canSwallow, createPredator, stepPredator, type Predator, type PredatorView } from './predator';
 import { canMate, mate, type Egg } from './reproduction';
 import { Rng } from './rng';
 import { INPUT_COUNT, OUTPUT_COUNT, sense, type SenseContext } from './senses';
@@ -266,7 +266,7 @@ export class World {
       if (p.state === 'chase' && p.targetId !== chased) this.events.attacks++;
 
       for (const f of this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE)) {
-        if (eaten.has(f) || Math.hypot(f.x - p.x, f.y - p.y) >= p.size + f.traits.size) continue;
+        if (eaten.has(f) || !canSwallow(f.traits) || Math.hypot(f.x - p.x, f.y - p.y) >= p.size + f.traits.size) continue;
         const isTarget = p.state === 'chase' && p.targetId === f.id;
         if (!isTarget && p.satiety > 0) continue;
         eaten.add(f);

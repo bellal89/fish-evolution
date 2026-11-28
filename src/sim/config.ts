@@ -51,7 +51,15 @@ export const CONFIG = {
     choosiness: [0, 1],
     brightness: [0, 1],
     patternCount: [1, 6],
+    /** Body half-height / half-length. */
+    depth: [0.3, 0.9],
+    /** Male fin length, 0 = short, 1 = long. */
+    finLength: [0, 1],
   },
+  /** The deepest body loses this share of its top speed; the slimmest loses none. */
+  DEPTH_DRAG: 0.2,
+  /** A male with the longest fins loses this share of his top speed. */
+  FIN_DRAG: 0.15,
   /** Mutation noise std dev, as a fraction of the trait range. */
   TRAIT_MUT_SD: 0.05,
   /** Chance that a pattern gene switches to a random pattern. */
@@ -62,6 +70,8 @@ export const CONFIG = {
   SIZE_APPEAL: 0.4,
   /** Every chooser finds a banded coat this much more attractive, added to the match before capping at 1. */
   BANDS_APPEAL: 0.4,
+  /** A female finds a male with the shortest fins this fraction less attractive than one with the longest. */
+  FIN_APPEAL: 0.4,
   /** Visibility floor: even perfect camouflage is not invisible. */
   MIN_VISIBILITY: 0.25,
   /** Visibility weights: hue contrast and brightness contrast with the background. */
@@ -96,7 +106,7 @@ export const CONFIG = {
   ALGAE_MAX: 10,
   /** Fraction of local fertilizer converted to algae biomass per tick. */
   ALGAE_GROWTH: 0.002,
-  PLANKTON_TRIES: 30,
+  PLANKTON_TRIES: 110,
   /** One full sweep of the light spot, left to right and back (2 sim minutes). */
   LIGHT_PERIOD_TICKS: 7200,
   /** Distance from the spot center at which light falls to 1/e. */
@@ -106,6 +116,8 @@ export const CONFIG = {
   /** Local fertilizer needed before plankton can spawn. */
   PLANKTON_FERT_MIN: 0.5,
   PLANKTON_AMOUNT: 2,
+  /** Spawn chance is the light raised to this power, so plankton crowds the center of the spot. */
+  PLANKTON_LIGHT_POWER: 3,
   PLANKTON_MAX: 400,
   /** Chance per tick that plankton in full darkness dies and dissolves. */
   PLANKTON_DARK_DEATH: 0.0008,
@@ -121,8 +133,8 @@ export const CONFIG = {
   BODY_SINK_SPEED: 1.5,
   /** A body rests this far below the floor line, as a fraction of its size. */
   BODY_REST_DEPTH: 1.5,
-  /** Ticks a body lies on the bottom while it dissolves into the field (10 s). */
-  BODY_DISSOLVE_TICKS: 600,
+  /** Ticks a body lies on the bottom while it dissolves into the field. */
+  BODY_DISSOLVE_TICKS: 3000,
 
   // Senses
   /** Vision rays per fish, spread evenly across the view angle. */
@@ -155,6 +167,8 @@ export const CONFIG = {
   BASE_COST: 0.0008,
   /** Energy per tick per unit of size and squared speed. */
   MOVE_COST: 0.0002,
+  /** Energy per tick per unit of size and squared turn output; spinning in place is not free. */
+  TURN_COST: 0.0002,
   /** Energy per tick per hidden node. */
   BRAIN_NODE_COST: 0.0005,
   /** Energy per tick per enabled connection. */
@@ -173,6 +187,8 @@ export const CONFIG = {
   // Predator, reproduction, lineage
   /** Body radius. */
   PRED_SIZE: 20,
+  /** Its body height is PRED_SIZE × PRED_DEPTH, on the scale of a fish's size × depth; it swallows only lower fish. */
+  PRED_DEPTH: 0.5,
   /** Cruise speed while patrolling, per tick. */
   PRED_PATROL_SPEED: 1.2,
   /** Chase speed, per tick; above the fastest fish. */
