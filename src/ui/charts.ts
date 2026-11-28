@@ -2,8 +2,19 @@ import { CONFIG } from '../sim/config';
 import type { StatPoint } from '../sim/stats';
 import { drawFishIcon } from './render';
 
-/** One small line chart; all lines share the y range (from 0 for non-negative data). */
-function sparkline(canvas: HTMLCanvasElement, lines: { values: number[]; color: string }[]): void {
+/** Trailing mean over about a tenth of the history, so a noisy line shows its trend. */
+export function trend(values: number[]): number[] {
+  const w = Math.max(3, Math.round(values.length / 10));
+  let sum = 0;
+  return values.map((v, i) => {
+    sum += v;
+    if (i >= w) sum -= values[i - w];
+    return sum / Math.min(i + 1, w);
+  });
+}
+
+/** One small line chart; all lines share the y range (from 0 for non-negative data). A faint line is thin and pale. */
+function sparkline(canvas: HTMLCanvasElement, lines: { values: number[]; color: string; faint?: boolean }[]): void {
   const ctx = canvas.getContext('2d')!;
   const { width: W, height: H } = canvas;
   ctx.clearRect(0, 0, W, H);
@@ -13,7 +24,8 @@ function sparkline(canvas: HTMLCanvasElement, lines: { values: number[]; color: 
   const hi = Math.max(...all, lo + 1e-9);
   for (const l of lines) {
     ctx.strokeStyle = l.color;
-    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = l.faint ? 0.3 : 1;
+    ctx.lineWidth = l.faint ? 1 : 1.5;
     ctx.beginPath();
     l.values.forEach((v, i) => {
       const x = (i / (l.values.length - 1)) * (W - 2) + 1;
@@ -23,6 +35,7 @@ function sparkline(canvas: HTMLCanvasElement, lines: { values: number[]; color: 
     });
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
 }
 
 interface Row {
@@ -30,6 +43,8 @@ interface Row {
   /** Lines to draw; the last value of each is shown as text. */
   lines: { name: string; get: (p: StatPoint) => number; color: string }[];
   fmt: (v: number) => string;
+  /** Noisy data: draw the raw line faint under its trend, and show the trend's last value. */
+  smooth?: boolean;
 }
 
 const f1 = (v: number): string => v.toFixed(1);
@@ -39,8 +54,8 @@ const pct = (v: number): string => `${Math.round(v * 100)}%`;
 export const secs = (ticks: number): string => `${Math.round(ticks / CONFIG.TICKS_PER_SEC)}s`;
 
 /** A row with a single unnamed line. */
-const one = (title: string, get: (p: StatPoint) => number, color: string, fmt = f1): Row =>
-  ({ title, lines: [{ name: '', get, color }], fmt });
+const one = (title: string, get: (p: StatPoint) => number, color: string, fmt = f1, smooth = false): Row =>
+  ({ title, lines: [{ name: '', get, color }], fmt, smooth });
 
 const ROWS: Row[] = [
   {
@@ -52,8 +67,8 @@ const ROWS: Row[] = [
     ],
     fmt: int,
   },
-  one('Eggs', p => p.eggs, '#f5e6a0', int),
-  one('Avg lifespan', p => p.avgLifespan, '#b8e0a0', secs),
+  one('Eggs', p => p.eggs, '#f5e6a0', int, true),
+  one('Avg lifespan', p => p.avgLifespan, '#b8e0a0', secs, true),
   one('Offspring per fish', p => p.avgChildren, '#e0b0ff'),
   one('Size', p => p.avgSize, '#9ad'),
   one('Speed', p => p.avgSpeed, '#fc8'),
@@ -61,9 +76,9 @@ const ROWS: Row[] = [
   one('Male fin length', p => p.avgFinM, '#6ab0ff', v => v.toFixed(2)),
   one('Hidden neurons', p => p.avgHidden, '#9ad'),
   one('Connections', p => p.avgConns, '#9ad'),
-  one('Escapes', p => p.escapeRate, '#f88', pct),
+  one('Escapes', p => p.escapeRate, '#f88', pct, true),
   one('Food per fish', p => p.foodPerFish, '#8d8', v => v.toFixed(2)),
-  one('Matings per fish', p => p.matingsPerFish, '#f9c', v => v.toFixed(2)),
+  one('Matings per fish', p => p.matingsPerFish, '#f9c', v => v.toFixed(2), true),
 ];
 
 const SEXES = [
@@ -134,9 +149,16 @@ export function mountCharts(root: HTMLElement): { update(history: StatPoint[]): 
     update(history) {
       const last = history.at(-1);
       for (const { row, canvas, value } of rows) {
-        sparkline(canvas, row.lines.map(l => ({ values: history.map(l.get), color: l.color })));
+        const lines = row.lines.map(l => {
+          const raw = history.map(l.get);
+          return { ...l, raw, shown: row.smooth ? trend(raw) : raw };
+        });
+        sparkline(canvas, lines.flatMap(l => [
+          ...(row.smooth ? [{ values: l.raw, color: l.color, faint: true }] : []),
+          { values: l.shown, color: l.color },
+        ]));
         value.textContent = last
-          ? row.lines.map(l => `${l.name ? l.name + ' ' : ''}${row.fmt(l.get(last))}`).join(' · ')
+          ? lines.map(l => `${l.name ? l.name + ' ' : ''}${row.fmt(l.shown.at(-1)!)}`).join(' · ')
           : '';
       }
       for (const { sex, canvas } of hueRows) drawHueStrip(canvas, history.map(sex.hue));
