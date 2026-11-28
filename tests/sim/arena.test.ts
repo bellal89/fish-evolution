@@ -4,6 +4,7 @@ import { CONFIG } from '../../src/sim/config';
 import { Rng } from '../../src/sim/rng';
 import { INPUT_COUNT } from '../../src/sim/senses';
 import { SCALAR_KEYS, randomTraits } from '../../src/sim/traits';
+import { maturityAge } from '../../src/sim/fish';
 import { World } from '../../src/sim/world';
 
 const setup = (b: Brain, count = CONFIG.ARENA_FISH) => ({ genome: b.genome, traits: arenaTraits(b.traits), count, shallow: 1, deep: 1 });
@@ -63,7 +64,7 @@ test('there is no mating in the arena', () => {
   const w = new World(4, setup({ genome, traits }));
   for (const f of w.fish) {
     f.traits = { ...f.traits, choosiness: 0 };
-    f.age = CONFIG.MATURITY_TICKS;
+    f.age = maturityAge(f);
     f.energy = 1000;
     f.x = 500;
     f.y = 400;
