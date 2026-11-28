@@ -20,7 +20,7 @@ const ctx = canvas.getContext('2d')!;
 
 const worker = new Worker(new URL('./worker/sim.worker.ts', import.meta.url), { type: 'module' });
 const inspector = mountInspector(document.getElementById('inspector')!);
-const charts = mountCharts(document.getElementById('charts')!);
+const charts = [mountCharts(document.getElementById('charts-M')!, 'M'), mountCharts(document.getElementById('charts-F')!, 'F')];
 const send = (m: ToWorker): void => {
   if (m.type === 'select') inspector.setWanted(m.id);
   if (m.type === 'reset') inspector.setWanted(null);
@@ -47,7 +47,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     case 'snapshot':
       snap = m.snap;
       controls.update(snap);
-      if (snap.stats) charts.update(snap.stats);
+      if (snap.stats) for (const c of charts) c.update(snap.stats);
       inspector.update(snap);
       break;
     case 'arena': arena.update(m.arena); break;

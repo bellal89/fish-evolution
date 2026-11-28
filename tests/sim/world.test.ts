@@ -302,7 +302,7 @@ test('a fish that dies with nothing left leaves no body', () => {
 function withLeader(): World {
   const w = new World(1);
   const [a, b] = w.fish;
-  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits);
+  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits, 'M');
   return w;
 }
 

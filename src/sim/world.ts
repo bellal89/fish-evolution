@@ -119,7 +119,7 @@ export class World {
         const f = createFish(this.newId(), x, y, i % 2 === 0 ? 'M' : 'F', traits, genome, CONFIG.INITIAL_FISH_ENERGY, null);
         f.heading = this.rng.range(-Math.PI, Math.PI);
         this.fish.push(f);
-        this.lineage.born(f.id, null, genome, traits);
+        this.lineage.born(f.id, null, genome, traits, f.sex);
       }
       for (let i = 0; i < (arena ? arena.shallow : 1); i++) {
         this.predators.push(createPredator(
@@ -261,7 +261,7 @@ export class World {
         if (b === a || mated.has(b) || !canMate(a, b)) continue;
         for (const egg of mate(a, b, this.rng, this.tracker, this.tick, this.newId)) {
           this.eggs.push(egg);
-          this.lineage.born(egg.id, egg.parents, egg.genome, egg.traits);
+          this.lineage.born(egg.id, egg.parents, egg.genome, egg.traits, egg.sex);
         }
         mated.add(a);
         mated.add(b);

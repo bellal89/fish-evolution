@@ -25,7 +25,7 @@ html, body { margin: 0; height: 100%; background: #0b1820; overflow: hidden; fon
 canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top: 6px; }
 .legend { color: #9bb; line-height: 1.6; margin-top: 4px; }
 .section { font-weight: 600; color: #dfe; margin: 4px 0; }
-#charts { margin-top: 14px; border-top: 1px solid #28424f; padding-top: 8px; }
+#charts-M, #charts-F { margin-top: 14px; border-top: 1px solid #28424f; padding-top: 8px; }
 .chart-row { margin-bottom: 8px; }
 .chart-head { display: flex; justify-content: space-between; color: #9bb; }
 .chart-val { color: #dfe; }
