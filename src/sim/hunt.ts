@@ -23,6 +23,7 @@ export function minPreySize(hunger: number): number {
   return lo + ((lo + hi) / 2 - lo) * (1 - hunger);
 }
 
+/** True when hunger has reached the point where the predator starts picking targets. */
 export function wantsToHunt(hunger: number): boolean {
   return hunger >= CONFIG.HUNT_HUNGER;
 }
@@ -44,7 +45,7 @@ export function colorOddity(c: ColorGenes, neighbours: readonly ColorGenes[]): n
 export function speedOddity(speed: number, neighbourSpeeds: readonly number[]): number {
   if (neighbourSpeeds.length === 0) return 0;
   const m = mean(neighbourSpeeds);
-  return clamp01((speed - m) / m);
+  return m === 0 ? (speed > 0 ? 1 : 0) : clamp01((speed - m) / m);
 }
 
 /** True when the crowd around the target makes the predator lose it this tick. */
