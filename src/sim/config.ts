@@ -115,8 +115,8 @@ export const CONFIG = {
   BODY_SINK_SPEED: 1.5,
   /** A body rests this far below the floor line, as a fraction of its size. */
   BODY_REST_DEPTH: 1.5,
-  /** Ticks a body lies on the bottom while it dissolves into the field (10 s). */
-  BODY_DISSOLVE_TICKS: 600,
+  /** Ticks a body lies on the bottom while it dissolves into the field. */
+  BODY_DISSOLVE_TICKS: 3000,
 
   // Senses
   /** Vision rays per fish, spread evenly across the view angle. */
