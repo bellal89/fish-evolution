@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { arenaTraits, randomBrain, type Brain } from '../../src/sim/arena';
 import { CONFIG } from '../../src/sim/config';
+import { maturityAge } from '../../src/sim/fish';
 import { Rng } from '../../src/sim/rng';
 import { INPUT_COUNT } from '../../src/sim/senses';
 import { SCALAR_KEYS, randomTraits } from '../../src/sim/traits';
-import { maturityAge } from '../../src/sim/fish';
 import { World } from '../../src/sim/world';
 
 const setup = (b: Brain, count = CONFIG.ARENA_FISH) => ({ genome: b.genome, traits: arenaTraits(b.traits), count, shallow: 1, deep: 1 });
