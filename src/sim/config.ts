@@ -177,7 +177,7 @@ export const CONFIG = {
   TURN_RATE: 0.15,
   /** Gut contents at which a fish or predator excretes them as waste. */
   EXCRETE_AMOUNT: 2,
-  /** Ticks to maturity per unit of size: a bigger fish mates later. */
+  /** Ticks to maturity per unit of size: a bigger fish matures later. */
   MATURITY_TICKS_PER_SIZE: 150,
   /** Extra ticks to maturity per hidden node: a bigger brain matures later. */
   MATURITY_TICKS_PER_NODE: 100,
