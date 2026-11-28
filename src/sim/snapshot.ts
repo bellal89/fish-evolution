@@ -15,7 +15,7 @@ export function makeSnapshot(w: World, selectedId: number | null, history?: Stat
     rocks: w.food.rocks,
     fish: w.fish.map(f => ({
       id: f.id, x: f.x, y: f.y, heading: f.heading, size: f.traits.size, sex: f.sex,
-      color: expressedColor(f.traits, f.sex),
+      color: expressedColor(f.traits, f.sex), depth: f.traits.depth, finLength: f.traits.finLength,
     })),
     predators: w.predators.map(p => ({ x: p.x, y: p.y, heading: p.heading, size: p.size, state: p.state })),
     food: {

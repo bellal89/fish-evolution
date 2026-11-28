@@ -4,7 +4,12 @@ import type { Fish } from './fish';
 import { clamp, keepInTank, wrapAngle } from './geom';
 import type { Rng } from './rng';
 import type { SpatialGrid } from './spatial';
-import { expressedColor, visibility } from './traits';
+import { expressedColor, visibility, type Traits } from './traits';
+
+/** The predator swallows a fish only if the fish's body is lower than its own. */
+export function canSwallow(t: Traits): boolean {
+  return t.size * t.depth < CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
+}
 
 export interface Predator {
   x: number;
@@ -91,14 +96,14 @@ export class ScriptedPredator implements PredatorController {
     return null;
   }
 
-  /** Nearest fish inside the view cone and within its color-scaled range; none while sated. */
+  /** Nearest fish it can swallow inside the view cone and within its color-scaled range; none while sated. */
   private spot(p: Predator, view: PredatorView): Fish | null {
     if (p.satiety > 0) return null;
     let best: Fish | null = null;
     let bestD = Infinity;
     for (const f of view.fish.query(p.x, p.y, CONFIG.PRED_VIEW_RANGE)) {
       const d = Math.hypot(f.x - p.x, f.y - p.y);
-      if (d >= bestD) continue;
+      if (d >= bestD || !canSwallow(f.traits)) continue;
       const bg = view.bg(f.x, f.y);
       const vis = visibility(expressedColor(f.traits, f.sex), bg.hue, bg.brightness);
       if (d > CONFIG.PRED_VIEW_RANGE * vis) continue;

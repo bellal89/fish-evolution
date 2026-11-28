@@ -11,6 +11,8 @@ type Time = number;
 
 /** Fish are drawn a bit larger than their collision size so patterns are readable. */
 const FISH_DRAW_SCALE = 1.35;
+/** Drawn fish half-length per unit of size. */
+const FISH_HL = 1.3;
 
 function fishBodyColor(c: ColorGenes): string {
   return `hsl(${c.hue * 360}, ${20 + 70 * c.brightness}%, ${32 + 26 * c.brightness}%)`;
@@ -230,8 +232,8 @@ function drawBody(ctx: CanvasRenderingContext2D, b: FoodView['bodies'][number]):
 function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
   const c = f.color;
   const s = f.size * FISH_DRAW_SCALE;
-  const hl = s * 1.3;
-  const hh = s * 0.6;
+  const hl = s * FISH_HL;
+  const hh = hl * f.depth;
   const body = fishBodyColor(c);
   const accent = c.pattern === 'solid' ? body : fishPatternColor(c);
   const fin = f.sex === 'M' ? accent : body;
@@ -240,7 +242,7 @@ function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
   ctx.save();
   enterFrame(ctx, f.x, f.y, f.heading);
 
-  // Tail: males get a large fan tail in the accent color (guppy-like), females a small fork.
+  // Tail: males get a fan tail in the accent color (guppy-like) as long as their fins, females a small fork.
   ctx.save();
   ctx.translate(-hl, 0);
   ctx.rotate(wiggle);
@@ -248,7 +250,8 @@ function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
   ctx.globalAlpha = f.sex === 'M' ? 0.9 : 1;
   ctx.beginPath();
   if (f.sex === 'M') {
-    const L = s * 1.1, S = s * 0.8;
+    const k = 0.4 + 0.9 * f.finLength;
+    const L = s * 1.1 * k, S = s * 0.8 * k;
     ctx.moveTo(2, 0);
     ctx.quadraticCurveTo(-L * 0.4, -S * 1.1, -L, -S);
     ctx.quadraticCurveTo(-L * 1.1, 0, -L, S);
@@ -268,7 +271,7 @@ function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
   ctx.fillStyle = fin;
   ctx.beginPath();
   ctx.moveTo(hl * 0.25, -hh * 0.9);
-  ctx.quadraticCurveTo(-hl * 0.2, -hh * (f.sex === 'M' ? 2.0 : 1.5), -hl * 0.6, -hh * 0.75);
+  ctx.quadraticCurveTo(-hl * 0.2, -hh * (f.sex === 'M' ? 1.2 + f.finLength : 1.5), -hl * 0.6, -hh * 0.75);
   ctx.closePath();
   ctx.fill();
 
@@ -298,11 +301,11 @@ function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
   // Eye.
   ctx.fillStyle = '#f4f4f0';
   ctx.beginPath();
-  ctx.arc(hl * 0.58, -hh * 0.2, hh * 0.24, 0, Math.PI * 2);
+  ctx.arc(hl * 0.58, -hh * 0.2, s * 0.14, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#111';
   ctx.beginPath();
-  ctx.arc(hl * 0.62, -hh * 0.2, hh * 0.13, 0, Math.PI * 2);
+  ctx.arc(hl * 0.62, -hh * 0.2, s * 0.08, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -310,7 +313,8 @@ function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
 
 function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): void {
   const hl = p.size * 1.5;
-  const hh = p.size * 0.55;
+  // Same drawn height per unit as a fish, so a fish that looks taller is too tall to swallow.
+  const hh = p.size * CONFIG.PRED_DEPTH * FISH_DRAW_SCALE * FISH_HL;
   const wiggle = Math.sin(t * (p.state === 'chase' ? 14 : 5)) * 0.2;
 
   ctx.save();

@@ -58,13 +58,22 @@ export function createFish(
 
 export const maxEnergy = (t: Traits): number => CONFIG.ENERGY_CAP_PER_SIZE2 * t.size ** 2;
 
-/** Energy spent this tick: upkeep, movement and brain. */
+/** Max speed after the drag of a deep body and, for a male, long fins. */
+export function topSpeed(f: Pick<Fish, 'sex' | 'traits'>): number {
+  const { maxSpeed, depth, finLength } = f.traits;
+  const [lo, hi] = CONFIG.TRAIT_RANGES.depth;
+  const fins = f.sex === 'M' ? 1 - CONFIG.FIN_DRAG * finLength : 1;
+  return maxSpeed * (1 - (CONFIG.DEPTH_DRAG * (depth - lo)) / (hi - lo)) * fins;
+}
+
+/** Energy spent this tick: upkeep, movement, turning and brain. */
 export function tickCost(f: Fish): number {
   const { size } = f.traits;
   const { hidden, enabledConns } = genomeSize(f.genome);
   return (
     CONFIG.BASE_COST * size +
     CONFIG.MOVE_COST * size * f.speed * f.speed +
+    CONFIG.TURN_COST * size * f.lastOutputs[0] ** 2 +
     CONFIG.BRAIN_NODE_COST * hidden +
     CONFIG.BRAIN_CONN_COST * enabledConns
   );
@@ -73,12 +82,11 @@ export function tickCost(f: Fish): number {
 /** Turns, sets speed and moves; keeps the fish in the water and bounces its heading off walls. */
 export function applyOutputs(f: Fish, out: Float32Array, tankW: number, tankH: number): void {
   const [turn, thrust] = out;
-  const { size, maxSpeed } = f.traits;
   f.heading = wrapAngle(f.heading + turn * CONFIG.TURN_RATE);
-  f.speed = ((thrust + 1) / 2) * maxSpeed;
+  f.speed = ((thrust + 1) / 2) * topSpeed(f);
   f.x += Math.cos(f.heading) * f.speed;
   f.y += Math.sin(f.heading) * f.speed;
-  keepInTank(f, size, tankW, tankH - CONFIG.SAND_H);
+  keepInTank(f, f.traits.size, tankW, tankH - CONFIG.SAND_H);
 }
 
 /** Moves the tick cost from energy into the gut; the total is unchanged. */
