@@ -73,7 +73,7 @@ test('predator ignores fish outside its view cone', () => {
 test('well camouflaged fish is spotted only at close range', () => {
   const p = createPredator(400, 300, 0);
   const f = conspicuousFish(1, 400 + CONFIG.PRED_VIEW_RANGE * 0.5, 300);
-  const camo = { hue: CONFIG.BG_WATER_HUE, brightness: 0.5, pattern: 'solid' as const, patternCount: 1, hue2: 0.5 };
+  const camo = { hue: CONFIG.HABITATS.water.hue, brightness: 0.5, pattern: 'solid' as const, patternCount: 1, hue2: 0.5 };
   f.traits.colorM = camo;
   f.traits.colorF = camo;
   new ScriptedPredator().decide(p, view([f]), new Rng(1));

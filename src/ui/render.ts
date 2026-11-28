@@ -76,7 +76,7 @@ export function drawAquarium(ctx: CanvasRenderingContext2D, scene: Snapshot, vie
 }
 
 function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time, tick: number): void {
-  const hue = CONFIG.BG_WATER_HUE * 360;
+  const hue = CONFIG.HABITATS.water.hue * 360;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, `hsl(${hue - 8}, 55%, 46%)`);
   g.addColorStop(0.55, `hsl(${hue}, 60%, 30%)`);
@@ -110,7 +110,7 @@ function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time,
 
 function drawSand(ctx: CanvasRenderingContext2D, W: number, H: number): void {
   const top = H - CONFIG.SAND_H;
-  const hue = CONFIG.BG_SAND_HUE * 360;
+  const hue = CONFIG.HABITATS.bottom.hue * 360;
   const g = ctx.createLinearGradient(0, top - 10, 0, H);
   g.addColorStop(0, `hsl(${hue}, 35%, 52%)`);
   g.addColorStop(1, `hsl(${hue - 4}, 30%, 30%)`);
@@ -153,7 +153,7 @@ function drawAlgae(ctx: CanvasRenderingContext2D, x: number, y: number, biomass:
 }
 
 const STALK_COUNT = 40;
-/** Stalk x as a fraction of the zone width, base-to-tip height as a fraction of the water height, and sway phase. */
+/** Stalk x as a fraction of the zone width, tip y as a fraction of the tank height, sway phase, and which of the two greens. */
 const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
   fx: (i + hash01(i, 0)) / STALK_COUNT,
   top: 0.05 + 0.1 * hash01(i, 1),
@@ -204,7 +204,6 @@ function drawBubbles(ctx: CanvasRenderingContext2D, W: number, H: number, t: Tim
   const zoneX = W * (1 - CONFIG.BUBBLE_ZONE_FRAC);
   const zoneW = W - zoneX;
   const base = H - CONFIG.SAND_H;
-  const waterH = base;
   const tint = ctx.createLinearGradient(zoneX, 0, W, 0);
   tint.addColorStop(0, 'rgba(210,240,255,0)');
   tint.addColorStop(1, 'rgba(210,240,255,0.17)');
@@ -217,10 +216,10 @@ function drawBubbles(ctx: CanvasRenderingContext2D, W: number, H: number, t: Tim
     const vent = VENTS[v];
     const vx = zoneX + vent.fx * zoneW;
     for (let b = 0; b < BUBBLES_PER_VENT; b++) {
-      const rise = (t * vent.speed + (vent.phase + b / BUBBLES_PER_VENT) * waterH) % waterH;
+      const rise = (t * vent.speed + (vent.phase + b / BUBBLES_PER_VENT) * base) % base;
       const x = vx + Math.sin(rise * 0.05 + b * 2.1 + v) * 5;
       const y = base - rise;
-      const r = vent.radii[b] * (1 + 0.3 * (rise / waterH));
+      const r = vent.radii[b] * (1 + 0.3 * (rise / base));
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(225,245,255,0.12)';
