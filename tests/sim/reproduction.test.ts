@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { InnovationTracker, createMinimalGenome } from '../../src/neat/genome';
 import { CONFIG } from '../../src/sim/config';
-import { createFish, type Fish } from '../../src/sim/fish';
+import { createFish, maturityAge, type Fish } from '../../src/sim/fish';
 import { addNode } from '../../src/neat/mutate';
 import { canMate, mate } from '../../src/sim/reproduction';
 import { Rng } from '../../src/sim/rng';
@@ -19,7 +19,7 @@ function mk(id: number, sex: Sex, over: (f: Fish) => void = () => {}): Fish {
   traits.choosiness = 0;
   const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker);
   const f = createFish(id, 500, 400, sex, traits, genome, 100, null);
-  f.age = CONFIG.MATURITY_TICKS;
+  f.age = maturityAge(f);
   f.lastOutputs[2] = 1;
   over(f);
   return f;
@@ -35,7 +35,7 @@ test('a mature, willing pair in contact can mate', () => {
 
 test.each<[string, (a: Fish, b: Fish) => void]>([
   ['same sex', (_, b) => { b.sex = 'M'; }],
-  ['immature', a => { a.age = CONFIG.MATURITY_TICKS - 1; }],
+  ['immature', a => { a.age = maturityAge(a) - 1; }],
   ['low energy', (_, b) => { b.energy = b.traits.mateThreshold - 1; }],
   ['on cooldown', a => { a.mateCooldown = 1; }],
   ['no mating intent', (_, b) => { b.lastOutputs[2] = 0; }],

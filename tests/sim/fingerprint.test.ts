@@ -12,11 +12,11 @@ test('world fingerprint after 2000 ticks of seed 7', () => {
     se += f.energy;
     for (const o of f.lastOutputs) so += o;
   }
-  expect(w.fish.length).toBe(154);
-  expect(w.events.matings).toBe(10);
-  expect(w.events.foodEaten).toBe(4619.396249037555);
-  expect(sx).toBe(136644.4796043958);
-  expect(sy).toBe(61828.53960284678);
-  expect(se).toBe(10347.075069683066);
-  expect(so).toBe(-33.34969846718013);
+  expect(w.fish.length).toBe(147);
+  expect(w.events.matings).toBe(0);
+  expect(w.events.foodEaten).toBe(4136.348459906135);
+  expect(sx).toBe(125542.55190849649);
+  expect(sy).toBe(59691.30983848584);
+  expect(se).toBe(10513.658953157703);
+  expect(so).toBe(-37.45552363375464);
 }, 30_000);
