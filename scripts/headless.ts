@@ -16,8 +16,12 @@ let minPop = Infinity, maxPop = 0;
 // Waste age and total age of living fish, summed over samples: the share of age that came from waste.
 let wasteSum = 0, ageSum = 0, lineWaste = 0, lineAge = 0;
 
+const pop = (p: StatPoint) => p.M.count + p.F.count;
+/** A per-sex stat averaged over both sexes, weighted by their fish counts. */
+const both = (p: StatPoint, k: 'escapeRate' | 'foodPerFish' | 'avgHidden') =>
+  pop(p) > 0 ? (p.M[k] * p.M.count + p.F[k] * p.F.count) / pop(p) : 0;
 const mean = (ps: StatPoint[], k: 'escapeRate' | 'foodPerFish' | 'avgHidden') =>
-  ps.length ? ps.reduce((s, p) => s + p[k], 0) / ps.length : 0;
+  ps.length ? ps.reduce((s, p) => s + both(p, k), 0) / ps.length : 0;
 const f2 = (x: number) => x.toFixed(2);
 const pct = (part: number, all: number) => `${((all > 0 ? part / all : 0) * 100).toFixed(1)}%`;
 
@@ -30,15 +34,15 @@ while (w.tick < ticks && !w.extinct) {
     points.push(p);
     window.push(p);
     for (const f of w.fish) { lineWaste += f.wasteAge; lineAge += f.age + f.wasteAge; }
-    minPop = Math.min(minPop, p.population);
-    maxPop = Math.max(maxPop, p.population);
+    minPop = Math.min(minPop, pop(p));
+    maxPop = Math.max(maxPop, pop(p));
   }
   if (w.tick % LINE_EVERY === 0) {
     const p = window.at(-1)!;
     console.log(
-      `tick ${w.tick} pop ${p.population} M ${p.males} F ${p.females} eggs ${p.eggs}` +
+      `tick ${w.tick} pop ${pop(p)} M ${p.M.count} F ${p.F.count} eggs ${p.eggs}` +
       ` escape ${f2(mean(window, 'escapeRate'))} food ${f2(mean(window, 'foodPerFish'))}` +
-      ` hidden ${f2(p.avgHidden)} hueM ${f2(p.topHueM)} hueF ${f2(p.topHueF)}` +
+      ` hidden ${f2(both(p, 'avgHidden'))} hueM ${f2(p.M.topHue)} hueF ${f2(p.F.topHue)}` +
       ` wasteAged ${pct(lineWaste, lineAge)}`,
     );
     window = [];

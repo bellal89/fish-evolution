@@ -1,31 +1,33 @@
 import { genomeSize } from '../neat/genome';
 import { CONFIG } from './config';
 import { PATTERNS, expressedColor, type Pattern } from './traits';
-import { newEvents, type World } from './world';
+import type { Fish } from './fish';
+import { newEvents, type SexEvents, type World } from './world';
 
-export interface StatPoint {
-  tick: number;
-  population: number;
-  males: number;
-  females: number;
-  eggs: number;
+export interface SexStats {
+  count: number;
   avgLifespan: number;
   avgChildren: number;
   /** Most common expressed hue: the center of the most populated sector. */
-  topHueM: number;
-  topHueF: number;
-  topPatternM: Pattern;
-  topPatternF: Pattern;
+  topHue: number;
+  topPattern: Pattern;
   avgSize: number;
   avgSpeed: number;
   avgDepth: number;
-  /** Fin length of males: only they express it. */
-  avgFinM: number;
+  /** Computed for both sexes, shown only for males: only they express it. */
+  avgFin: number;
   avgHidden: number;
   avgConns: number;
   escapeRate: number;
   foodPerFish: number;
   matingsPerFish: number;
+}
+
+export interface StatPoint {
+  tick: number;
+  eggs: number;
+  M: SexStats;
+  F: SexStats;
 }
 
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -48,41 +50,40 @@ function topPattern(patterns: Pattern[]): Pattern {
   return best;
 }
 
+/** Stats of one sex: its fish and its share of the world's events. */
+function sexStats(fish: Fish[], e: SexEvents): SexStats {
+  const n = fish.length;
+  const sizes = fish.map(f => genomeSize(f.genome));
+  const colors = fish.map(f => expressedColor(f.traits, f.sex));
+  return {
+    count: n,
+    avgLifespan: mean(e.lifespansOfDead),
+    avgChildren: mean(fish.map(f => f.children)),
+    topHue: modeHue(colors.map(c => c.hue)),
+    topPattern: topPattern(colors.map(c => c.pattern)),
+    avgSize: mean(fish.map(f => f.traits.size)),
+    avgSpeed: mean(fish.map(f => f.traits.maxSpeed)),
+    avgDepth: mean(fish.map(f => f.traits.depth)),
+    avgFin: mean(fish.map(f => f.traits.finLength)),
+    avgHidden: mean(sizes.map(s => s.hidden)),
+    avgConns: mean(sizes.map(s => s.enabledConns)),
+    escapeRate: e.attacks > 0 ? e.escapes / e.attacks : 0,
+    foodPerFish: n > 0 ? e.foodEaten / n : 0,
+    matingsPerFish: n > 0 ? e.matings / n : 0,
+  };
+}
+
 export class Stats {
   history: StatPoint[] = [];
 
   /** Appends one point and resets the world's event counters. */
   sample(w: World): void {
-    const fish = w.fish;
-    const males = fish.filter(f => f.sex === 'M');
-    const females = fish.filter(f => f.sex === 'F');
-    const sizes = fish.map(f => genomeSize(f.genome));
     const e = w.events;
-    const n = fish.length;
-    const hue = (fs: typeof fish) => fs.map(f => expressedColor(f.traits, f.sex).hue);
-    const pats = (fs: typeof fish) => fs.map(f => expressedColor(f.traits, f.sex).pattern);
-
     this.history.push({
       tick: w.tick,
-      population: n,
-      males: males.length,
-      females: females.length,
       eggs: w.eggs.length,
-      avgLifespan: mean(e.lifespansOfDead),
-      avgChildren: mean(fish.map(f => f.children)),
-      topHueM: modeHue(hue(males)),
-      topHueF: modeHue(hue(females)),
-      topPatternM: topPattern(pats(males)),
-      topPatternF: topPattern(pats(females)),
-      avgSize: mean(fish.map(f => f.traits.size)),
-      avgSpeed: mean(fish.map(f => f.traits.maxSpeed)),
-      avgDepth: mean(fish.map(f => f.traits.depth)),
-      avgFinM: mean(males.map(f => f.traits.finLength)),
-      avgHidden: mean(sizes.map(s => s.hidden)),
-      avgConns: mean(sizes.map(s => s.enabledConns)),
-      escapeRate: e.attacks > 0 ? e.escapes / e.attacks : 0,
-      foodPerFish: n > 0 ? e.foodEaten / n : 0,
-      matingsPerFish: n > 0 ? e.matings / n : 0,
+      M: sexStats(w.fish.filter(f => f.sex === 'M'), e.M),
+      F: sexStats(w.fish.filter(f => f.sex === 'F'), e.F),
     });
     w.events = newEvents();
 
@@ -93,14 +94,18 @@ export class Stats {
     const out: StatPoint[] = [];
     for (let i = 0; i < this.history.length; i += 2) {
       const a = this.history[i], b = this.history[i + 1];
-      const m = { ...a };
-      for (const k of Object.keys(a) as (keyof StatPoint)[]) {
-        // A mode has no counts to merge, so the merged point keeps the earlier one.
-        if (k === 'tick' || k === 'topPatternM' || k === 'topPatternF' || k === 'topHueM' || k === 'topHueF') continue;
-        (m[k] as number) = ((a[k] as number) + (b[k] as number)) / 2;
-      }
-      out.push(m);
+      out.push({ tick: a.tick, eggs: (a.eggs + b.eggs) / 2, M: mergeSex(a.M, b.M), F: mergeSex(a.F, b.F) });
     }
     this.history = out;
   }
+}
+
+/** Averages the numbers; a mode has no counts to merge, so the merged stats keep the earlier one. */
+function mergeSex(a: SexStats, b: SexStats): SexStats {
+  const m = { ...a };
+  for (const k of Object.keys(a) as (keyof SexStats)[]) {
+    if (k === 'topHue' || k === 'topPattern') continue;
+    (m[k] as number) = ((a[k] as number) + (b[k] as number)) / 2;
+  }
+  return m;
 }

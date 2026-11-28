@@ -71,7 +71,7 @@ test('there is no mating in the arena', () => {
   w.predators.length = 0;
   w.step();
   expect(w.fish.every(f => f.lastOutputs[2] > 0)).toBe(true);
-  expect(w.events.matings).toBe(0);
+  expect([w.events.M.matings, w.events.F.matings]).toEqual([0, 0]);
   expect(w.eggs).toEqual([]);
 });
 

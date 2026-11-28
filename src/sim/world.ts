@@ -18,10 +18,10 @@ import { ShallowHunter } from './shallow';
 import { Rng } from './rng';
 import { INPUT_COUNT, OUTPUT_COUNT, sense, type SenseContext } from './senses';
 import { SpatialGrid } from './spatial';
-import { MAX_FISH_SIZE, randomTraits } from './traits';
+import { MAX_FISH_SIZE, randomTraits, type Sex } from './traits';
 import { Network } from '../neat/network';
 
-export interface WorldEvents {
+export interface SexEvents {
   lifespansOfDead: number[];
   matings: number;
   escapes: number;
@@ -29,8 +29,12 @@ export interface WorldEvents {
   foodEaten: number;
 }
 
+export type WorldEvents = Record<Sex, SexEvents>;
+
+const newSexEvents = (): SexEvents => ({ lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 });
+
 export function newEvents(): WorldEvents {
-  return { lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 };
+  return { M: newSexEvents(), F: newSexEvents() };
 }
 
 /** Anything a fish can sense as food and eat, with a link back to its source. */
@@ -237,7 +241,7 @@ export class World {
       else if (!it.src.parents.includes(f.id)) got += this.removeEgg(it.src);
     }
     f.energy += got;
-    this.events.foodEaten += got;
+    this.events[f.sex].foodEaten += got;
   }
 
   /** Removes the egg and returns its energy (0 if already gone). */
@@ -261,7 +265,8 @@ export class World {
         }
         mated.add(a);
         mated.add(b);
-        this.events.matings++;
+        this.events[a.sex].matings++;
+        this.events[b.sex].matings++;
         break;
       }
     }
@@ -273,8 +278,8 @@ export class World {
       const struck = p.state === 'strike' ? p.targetId : null;
       stepPredator(p, this.controllers[p.kind].decide(p, this.predView, this.rng), CONFIG.TANK_W, CONFIG.TANK_H);
       // A strike that stopped is an escape; a kill ends it below instead.
-      if (struck !== null && p.targetId !== struck) this.events.escapes++;
-      if (p.state === 'strike' && p.targetId !== struck) this.events.attacks++;
+      if (struck !== null && p.targetId !== struck) this.countFor(struck, 'escapes');
+      if (p.state === 'strike' && p.targetId !== struck) this.countFor(p.targetId, 'attacks');
 
       const meal = this.meal(p, eaten);
       if (meal) {
@@ -284,7 +289,7 @@ export class World {
         this.alarms.push({ x: meal.x, y: meal.y, tick: this.tick });
         this.recordDeath(meal);
         // Every attack ends as a kill of its target or an escape.
-        if (p.state === 'strike' && meal.id !== p.targetId) this.events.escapes++;
+        if (p.state === 'strike' && meal.id !== p.targetId) this.countFor(p.targetId, 'escapes');
         setState(p, p.kind === 'shallow' ? 'patrol' : 'return');
         p.targetId = null;
       }
@@ -296,6 +301,12 @@ export class World {
       if (waste > 0) this.food.addWaste(p.x, p.y, waste);
     }
     if (eaten.size > 0) this.fish = this.fish.filter(f => !eaten.has(f));
+  }
+
+  /** Counts an attack or escape for the sex of the target; a target already gone is not counted. */
+  private countFor(targetId: number | null, key: 'attacks' | 'escapes'): void {
+    const target = this.fish.find(f => f.id === targetId);
+    if (target) this.events[target.sex][key]++;
   }
 
   /**
@@ -332,7 +343,7 @@ export class World {
   }
 
   private recordDeath(f: Fish): void {
-    this.events.lifespansOfDead.push(f.age);
+    this.events[f.sex].lifespansOfDead.push(f.age);
     this.lineage.died(f.id);
   }
 }

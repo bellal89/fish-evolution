@@ -61,29 +61,29 @@ const ROWS: Row[] = [
   {
     title: 'Population',
     lines: [
-      { name: 'all', get: p => p.population, color: '#dfe' },
-      { name: 'M', get: p => p.males, color: '#6ab0ff' },
-      { name: 'F', get: p => p.females, color: '#ff8ac0' },
+      { name: 'all', get: p => p.M.count + p.F.count, color: '#dfe' },
+      { name: 'M', get: p => p.M.count, color: '#6ab0ff' },
+      { name: 'F', get: p => p.F.count, color: '#ff8ac0' },
     ],
     fmt: int,
   },
   one('Eggs', p => p.eggs, '#f5e6a0', int, true),
-  one('Avg lifespan', p => p.avgLifespan, '#b8e0a0', secs, true),
-  one('Offspring per fish', p => p.avgChildren, '#e0b0ff'),
-  one('Size', p => p.avgSize, '#9ad'),
-  one('Speed', p => p.avgSpeed, '#fc8'),
-  one('Body depth', p => p.avgDepth, '#9ad', v => v.toFixed(2)),
-  one('Male fin length', p => p.avgFinM, '#6ab0ff', v => v.toFixed(2)),
-  one('Hidden neurons', p => p.avgHidden, '#9ad'),
-  one('Connections', p => p.avgConns, '#9ad'),
-  one('Escapes', p => p.escapeRate, '#f88', pct, true),
-  one('Food per fish', p => p.foodPerFish, '#8d8', v => v.toFixed(2)),
-  one('Matings per fish', p => p.matingsPerFish, '#f9c', v => v.toFixed(2), true),
+  one('Avg lifespan', p => p.M.avgLifespan, '#b8e0a0', secs, true),
+  one('Offspring per fish', p => p.M.avgChildren, '#e0b0ff'),
+  one('Size', p => p.M.avgSize, '#9ad'),
+  one('Speed', p => p.M.avgSpeed, '#fc8'),
+  one('Body depth', p => p.M.avgDepth, '#9ad', v => v.toFixed(2)),
+  one('Male fin length', p => p.M.avgFin, '#6ab0ff', v => v.toFixed(2)),
+  one('Hidden neurons', p => p.M.avgHidden, '#9ad'),
+  one('Connections', p => p.M.avgConns, '#9ad'),
+  one('Escapes', p => p.M.escapeRate, '#f88', pct, true),
+  one('Food per fish', p => p.M.foodPerFish, '#8d8', v => v.toFixed(2)),
+  one('Matings per fish', p => p.M.matingsPerFish, '#f9c', v => v.toFixed(2), true),
 ];
 
 const SEXES = [
-  { sym: '♂', title: 'Most common male hue', hue: (p: StatPoint) => p.topHueM, pat: (p: StatPoint) => p.topPatternM },
-  { sym: '♀', title: 'Most common female hue', hue: (p: StatPoint) => p.topHueF, pat: (p: StatPoint) => p.topPatternF },
+  { sym: '♂', title: 'Most common male hue', hue: (p: StatPoint) => p.M.topHue, pat: (p: StatPoint) => p.M.topPattern },
+  { sym: '♀', title: 'Most common female hue', hue: (p: StatPoint) => p.F.topHue, pat: (p: StatPoint) => p.F.topPattern },
 ];
 
 const SPARK_W = 420, SPARK_H = 36;
