@@ -482,10 +482,14 @@ function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): 
   ctx.restore();
 }
 
-/** Deep predator's coat colors and its spot layout for a body of half-length and half-height 1. */
-const DEEP_BODY = fishBodyColor(CONFIG.DEEP_COAT);
-const DEEP_SPOTS_COLOR = fishPatternColor(CONFIG.DEEP_COAT);
+/** Deep predator's coat: the sand's own hue and saturation, with gray-brown rock-like spots laid out for a body of half-length and half-height 1. */
+const SAND_HUE = CONFIG.HABITATS.bottom.hue * 360;
+const DEEP_BODY = `hsl(${SAND_HUE}, 35%, 47%)`;
+const DEEP_FIN = `hsl(${SAND_HUE - 4}, 30%, 36%)`;
+const DEEP_SPOT_COLORS = ['#5f5a52', '#7d786e'];
 const DEEP_SPOTS = patternMarks(CONFIG.DEEP_COAT, 1, 1, 1);
+/** The deep predator lies lower than the shallow one. */
+const DEEP_FLAT = 0.8;
 
 /** A deep predator's body: a wide head that tapers to a low tail, the belly flat on the sand. */
 function deepBodyPath(ctx: CanvasRenderingContext2D, hl: number, hh: number): void {
@@ -501,7 +505,8 @@ function deepBodyPath(ctx: CanvasRenderingContext2D, hl: number, hh: number): vo
 
 /** The deep predator: flat, wide-headed, with a big mouth, in sand colors with darker spots, lying on the sand. */
 function drawDeepPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): void {
-  const { hl, hh } = predatorShape(p);
+  const shape = predatorShape(p);
+  const hl = shape.hl, hh = shape.hh * DEEP_FLAT;
   const wiggle = Math.sin(t * (p.state === 'strike' ? 14 : 2)) * (p.state === 'lurk' ? 0.05 : 0.2);
 
   ctx.save();
@@ -512,7 +517,7 @@ function drawDeepPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Tim
   ctx.save();
   ctx.translate(-hl, hh * 0.65);
   ctx.rotate(wiggle);
-  ctx.fillStyle = DEEP_SPOTS_COLOR;
+  ctx.fillStyle = DEEP_FIN;
   ctx.beginPath();
   ctx.moveTo(3, 0);
   ctx.lineTo(-p.size * 0.7, -p.size * 0.5);
@@ -528,12 +533,12 @@ function drawDeepPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Tim
   ctx.fill();
   ctx.save();
   ctx.clip();
-  ctx.fillStyle = DEEP_SPOTS_COLOR;
-  for (const m of DEEP_SPOTS) {
+  DEEP_SPOTS.forEach((m, i) => {
+    ctx.fillStyle = DEEP_SPOT_COLORS[i % DEEP_SPOT_COLORS.length];
     ctx.beginPath();
     ctx.arc(m.x * hl, m.y * hh, m.w * hh, 0, Math.PI * 2);
     ctx.fill();
-  }
+  });
   const g = ctx.createLinearGradient(0, -hh, 0, hh);
   g.addColorStop(0, 'rgba(0,0,0,0.2)');
   g.addColorStop(1, 'rgba(255,255,255,0.12)');
@@ -550,7 +555,7 @@ function drawDeepPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Tim
   ctx.stroke();
 
   // Pectoral fin spread on the sand.
-  ctx.fillStyle = DEEP_SPOTS_COLOR;
+  ctx.fillStyle = DEEP_FIN;
   ctx.beginPath();
   ctx.moveTo(hl * 0.35, hh * 0.55);
   ctx.quadraticCurveTo(hl * 0.05, hh * 1.15, -hl * 0.25, hh * 0.95);
