@@ -83,10 +83,12 @@ export function edible(p: Predator, f: Fish): boolean {
   return f.traits.size >= minPreySize(p.hunger) && canSwallow(f.traits, mouthOf(p));
 }
 
+const turnRate = (p: Predator): number => (p.kind === 'deep' ? CONFIG.DEEP_TURN_RATE : CONFIG.PRED_TURN_RATE);
+
 /** Turn (-1..1) that heads the predator toward a point. */
 export function steerTo(p: Predator, x: number, y: number): number {
   const diff = wrapAngle(Math.atan2(y - p.y, x - p.x) - p.heading);
-  return clamp(diff / CONFIG.PRED_TURN_RATE, -1, 1);
+  return clamp(diff / turnRate(p), -1, 1);
 }
 
 /** True when the point lies inside the predator's field of view. */
@@ -121,7 +123,7 @@ function stateSpeed(p: Predator): number {
 
 /** Applies the action: turn, move, bounce off walls, update stamina, hunger and state. */
 export function stepPredator(p: Predator, a: PredatorAction, tankW: number, tankH: number): void {
-  p.heading = wrapAngle(p.heading + a.turn * CONFIG.PRED_TURN_RATE);
+  p.heading = wrapAngle(p.heading + a.turn * turnRate(p));
   p.speed = stateSpeed(p) * a.thrust;
   p.x += Math.cos(p.heading) * p.speed;
   p.y += Math.sin(p.heading) * p.speed;

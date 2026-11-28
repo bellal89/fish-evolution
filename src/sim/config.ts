@@ -242,6 +242,8 @@ export const CONFIG = {
   DEEP_STRIKE_RANGE: 110,
   /** Deep predator's strike speed, per tick. */
   DEEP_DASH_SPEED: 4.6,
+  /** Deep predator's max heading change per tick, radians; fast enough to strike a fish right above it. */
+  DEEP_TURN_RATE: 0.25,
   /** Longest deep strike, in ticks. */
   DEEP_STRIKE_TICKS: 20,
   /** Deep predator's speed swimming back down to the bottom, per tick. */

@@ -149,3 +149,16 @@ test('it strikes the fish that moves unlike its group over a nearer one', () => 
   new DeepAmbusher().decide(p, view([...school, odd]), new Rng(1));
   expect(p.targetId).toBe(1);
 });
+
+test('a strike reaches a fish right above a predator lying level', () => {
+  const p = lurker(300, 1);
+  const f = movingFish(1, 300, BOTTOM - 80, 4);
+  const v = view([f]);
+  const ctl = new DeepAmbusher(), r = new Rng(1);
+  let closest = Infinity;
+  for (let i = 0; i <= CONFIG.DEEP_STRIKE_TICKS; i++) {
+    stepPredator(p, ctl.decide(p, v, r), W, H);
+    closest = Math.min(closest, Math.hypot(f.x - p.x, f.y - p.y));
+  }
+  expect(closest).toBeLessThan(p.size + f.traits.size);
+});
