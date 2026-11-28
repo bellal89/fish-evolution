@@ -81,8 +81,9 @@ function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time,
   const hue = CONFIG.HABITATS.water.hue * 360;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, `hsl(${hue - 8}, 55%, 46%)`);
-  g.addColorStop(0.55, `hsl(${hue}, 60%, 30%)`);
-  g.addColorStop(1, `hsl(${hue + 6}, 65%, 18%)`);
+  g.addColorStop(0.5, `hsl(${hue}, 60%, 29%)`);
+  g.addColorStop(0.8, `hsl(${hue + 4}, 63%, 17%)`);
+  g.addColorStop(1, `hsl(${hue + 6}, 65%, 9%)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -155,29 +156,53 @@ function drawAlgae(ctx: CanvasRenderingContext2D, x: number, y: number, biomass:
 }
 
 const STALK_COUNT = 40;
-/** Stalk x as a fraction of the zone width, tip y as a fraction of the tank height, sway phase, and which of the two greens. */
+/** Line segments per stalk; enough for its waves to look smooth. */
+const STALK_SEGMENTS = 18;
+/** Stalk x as a fraction of the zone width, tip y as a fraction of the tank height, wave shape, which of the two greens, and its leaves. */
 const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
   fx: (i + hash01(i, 0)) / STALK_COUNT,
-  top: 0.05 + 0.1 * hash01(i, 1),
+  top: 0.02 * hash01(i, 1),
   phase: hash01(i, 2) * Math.PI * 2,
   mix: hash01(i, 3),
+  /** Full waves from the sand to the tip. */
+  waves: 1.5 + 1.5 * hash01(i, 4),
+  amp: 6 + 6 * hash01(i, 5),
+  /** Leaves: how far up the stalk, which side, and how long. */
+  leaves: Array.from({ length: 1 + Math.floor(3 * hash01(i, 6)) }, (_, k) => ({
+    u: 0.2 + 0.7 * hash01(i * 8 + k, 7),
+    side: k % 2 === 0 ? 1 : -1,
+    len: 12 + 8 * hash01(i * 8 + k, 8),
+  })),
 }));
 
-const VENT_COUNT = 6;
-const BUBBLES_PER_VENT = 13;
+const VENT_COUNT = 9;
+const BUBBLES_PER_VENT = 18;
 const VENTS = Array.from({ length: VENT_COUNT }, (_, v) => ({
   fx: (v + 0.2 + 0.6 * hash01(v, 10)) / VENT_COUNT,
   speed: 14 + 10 * hash01(v, 11),
-  phase: hash01(v, 12),
-  /** Base radius of each bubble. */
-  radii: Array.from({ length: BUBBLES_PER_VENT }, (_, b) => 2.5 + 3.5 * hash01(v * 32 + b, 13)),
+  /** Each bubble's own speed, start, size and wobble, so they leave the vent in a loose stream. */
+  bubbles: Array.from({ length: BUBBLES_PER_VENT }, (_, b) => {
+    const k = v * 32 + b;
+    return {
+      speed: 0.75 + 0.5 * hash01(k, 12),
+      phase: (b + hash01(k, 14)) / BUBBLES_PER_VENT,
+      r: 2.5 + 3.5 * hash01(k, 13),
+      /** Slow sideways drift over the whole rise, in px. */
+      drift: (hash01(k, 15) - 0.5) * 50,
+      amp1: 3 + 6 * hash01(k, 16),
+      freq1: 0.02 + 0.03 * hash01(k, 17),
+      amp2: 1 + 3 * hash01(k, 18),
+      freq2: 0.08 + 0.08 * hash01(k, 19),
+      seed: hash01(k, 20) * Math.PI * 2,
+    };
+  }),
 }));
 
-/** Dense algae along the left wall: a green tint and swaying stalks reaching almost to the surface. */
+/** Dense weed along the left wall: a green tint and dark wavy stalks with a few leaves, reaching up to the surface. */
 function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time): void {
   const zoneW = W * CONFIG.ALGAE_ZONE_FRAC;
   const base = H - CONFIG.SAND_H + 4;
-  const { hue, hue2, brightness } = CONFIG.HABITATS.algae;
+  const { hue, hue2 } = CONFIG.HABITATS.algae;
   ctx.save();
   const tint = ctx.createLinearGradient(0, 0, zoneW, 0);
   tint.addColorStop(0, `hsla(${hue * 360}, 60%, 30%, 0.22)`);
@@ -186,42 +211,76 @@ function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Tim
   ctx.fillRect(0, 0, zoneW, H);
 
   ctx.lineCap = 'round';
-  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4.5;
   for (const s of STALKS) {
-    const x = s.fx * zoneW;
+    const x0 = s.fx * zoneW;
     const topY = H * s.top;
     const sway = Math.sin(t * 0.8 + s.phase) * 14;
+    // The wave travels up the stalk; the root stays put and the tip moves most.
+    const at = (u: number): [number, number] => [
+      x0 + s.amp * Math.sqrt(u) * Math.sin(u * s.waves * Math.PI * 2 + s.phase - t * 1.1) + sway * u * u,
+      base + (topY - base) * u,
+    ];
     const h = (s.mix < 0.5 ? hue : hue2) * 360;
-    ctx.strokeStyle = `hsl(${h}, ${20 + 70 * brightness}%, ${22 + 26 * brightness}%)`;
+    ctx.strokeStyle = `hsl(${h}, 45%, 17%)`;
     ctx.beginPath();
-    ctx.moveTo(x, base);
-    ctx.quadraticCurveTo(x - sway * 0.6, (base + topY) / 2, x + sway, topY);
+    for (let k = 0; k <= STALK_SEGMENTS; k++) {
+      const [x, y] = at(k / STALK_SEGMENTS);
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
     ctx.stroke();
+
+    ctx.fillStyle = `hsl(${h}, 42%, 24%)`;
+    for (const leaf of s.leaves) {
+      const [x, y] = at(leaf.u);
+      const [nx, ny] = at(leaf.u + 0.02);
+      const stem = Math.atan2(ny - y, nx - x);
+      const flutter = Math.sin(t * 1.3 + s.phase + leaf.u * 9) * 0.2;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(stem + leaf.side * (0.9 + flutter));
+      ctx.beginPath();
+      ctx.ellipse(leaf.len * 0.5, 0, leaf.len * 0.5, leaf.len * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
 
-/** Bubble vents on the sand along the right wall: a pale tint and small bubbles rising to the surface. */
+/** Bands the bubble tint is drawn in, so it fades with depth like the water does. */
+const BUBBLE_TINT_BANDS = 30;
+
+/** Bubble vents on the sand along the right wall: a pale tint fading with depth and bubbles wobbling up to the surface. */
 function drawBubbles(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time): void {
   const zoneX = W * (1 - CONFIG.BUBBLE_ZONE_FRAC);
   const zoneW = W - zoneX;
   const base = H - CONFIG.SAND_H;
+  const bandH = H / BUBBLE_TINT_BANDS;
   const tint = ctx.createLinearGradient(zoneX, 0, W, 0);
   tint.addColorStop(0, 'rgba(210,240,255,0)');
   tint.addColorStop(1, 'rgba(210,240,255,0.17)');
-  ctx.fillStyle = tint;
-  ctx.fillRect(zoneX, 0, zoneW, H);
-
   ctx.save();
+  ctx.fillStyle = tint;
+  for (let i = 0; i < BUBBLE_TINT_BANDS; i++) {
+    ctx.globalAlpha = 1 - 0.85 * (i + 0.5) / BUBBLE_TINT_BANDS;
+    ctx.fillRect(zoneX, i * bandH, zoneW, bandH);
+  }
+  ctx.globalAlpha = 1;
+
   ctx.lineWidth = 1;
-  for (let v = 0; v < VENT_COUNT; v++) {
-    const vent = VENTS[v];
+  for (const vent of VENTS) {
     const vx = zoneX + vent.fx * zoneW;
-    for (let b = 0; b < BUBBLES_PER_VENT; b++) {
-      const rise = (t * vent.speed + (vent.phase + b / BUBBLES_PER_VENT) * base) % base;
-      const x = vx + Math.sin(rise * 0.05 + b * 2.1 + v) * 5;
+    for (const b of vent.bubbles) {
+      const rise = (t * vent.speed * b.speed + b.phase * base) % base;
+      const u = rise / base;
+      const x = vx + b.drift * u
+        + b.amp1 * Math.sin(rise * b.freq1 + b.seed)
+        + b.amp2 * Math.sin(rise * b.freq2 + t * 2 + b.seed * 3);
       const y = base - rise;
-      const r = vent.radii[b] * (1 + 0.3 * (rise / base));
+      const r = b.r * (1 + 0.3 * u);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(225,245,255,0.12)';
