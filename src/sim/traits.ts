@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Background } from './habitat';
 import { clamp } from './geom';
 import type { Rng } from './rng';
 
@@ -145,10 +146,13 @@ export function accepts(chooser: Traits, other: Traits, otherSex: Sex): boolean 
 }
 
 /** How easily a predator or a fish sees this color against the background, MIN_VISIBILITY..1. */
-export function visibility(c: ColorGenes, bgHue: number, bgBrightness: number): number {
+export function visibility(c: ColorGenes, bg: Background): number {
+  let pattern: number = CONFIG.VIS_PATTERN_MISMATCH;
+  if (c.pattern === 'solid') pattern = 0;
+  else if (c.pattern === bg.texture) pattern = -CONFIG.VIS_PATTERN_MATCH * (1 - 2 * hueDist(c.hue2, bg.hue2));
   const v =
-    CONFIG.VIS_HUE_W * 2 * hueDist(c.hue, bgHue) +
-    CONFIG.VIS_BRIGHT_W * Math.abs(c.brightness - bgBrightness) +
-    (c.pattern === 'solid' ? 0 : CONFIG.VIS_PATTERN_BONUS);
+    CONFIG.VIS_HUE_W * 2 * hueDist(c.hue, bg.hue) +
+    CONFIG.VIS_BRIGHT_W * Math.abs(c.brightness - bg.brightness) +
+    pattern;
   return Math.min(1, Math.max(CONFIG.MIN_VISIBILITY, v));
 }

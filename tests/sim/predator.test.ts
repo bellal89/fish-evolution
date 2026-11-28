@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { InnovationTracker, createMinimalGenome } from '../../src/neat/genome';
 import { CONFIG } from '../../src/sim/config';
+import { makeBackground } from '../../src/sim/habitat';
 import { createFish, type Fish } from '../../src/sim/fish';
 import {
   ScriptedPredator, createPredator, stepPredator, type PredatorView,
@@ -15,7 +16,7 @@ const W = CONFIG.TANK_W, H = CONFIG.TANK_H;
 const rng = new Rng(4);
 const tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
 const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker);
-const bg = () => ({ hue: CONFIG.BG_WATER_HUE, brightness: 0.5 });
+const bg = makeBackground([]);
 
 function conspicuousFish(id: number, x: number, y: number): Fish {
   const traits = randomTraits(new Rng(id));

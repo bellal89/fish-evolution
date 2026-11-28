@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Background } from './habitat';
 import type { Egg } from './reproduction';
 import type { Fish } from './fish';
 import { clamp, keepInTank, wrapAngle } from './geom';
@@ -31,7 +32,7 @@ export interface PredatorAction {
 export interface PredatorView {
   fish: SpatialGrid<Fish>;
   eggs: Egg[];
-  bg(x: number, y: number): { hue: number; brightness: number };
+  bg(x: number, y: number): Background;
 }
 
 /** Seam where a learned predator brain can replace the script. */
@@ -100,7 +101,7 @@ export class ScriptedPredator implements PredatorController {
       const d = Math.hypot(f.x - p.x, f.y - p.y);
       if (d >= bestD) continue;
       const bg = view.bg(f.x, f.y);
-      const vis = visibility(expressedColor(f.traits, f.sex), bg.hue, bg.brightness);
+      const vis = visibility(expressedColor(f.traits, f.sex), bg);
       if (d > CONFIG.PRED_VIEW_RANGE * vis) continue;
       const off = Math.abs(wrapAngle(Math.atan2(f.y - p.y, f.x - p.x) - p.heading));
       if (off > CONFIG.PRED_VIEW_ANGLE / 2) continue;

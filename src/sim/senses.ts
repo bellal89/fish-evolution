@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Background } from './habitat';
 import { clamp, wrapAngle } from './geom';
 import type { SpatialGrid } from './spatial';
 import type { Fish } from './fish';
@@ -16,7 +17,7 @@ export interface SenseContext {
   predators: SensingPredator[];
   alarms: { x: number; y: number; tick: number }[];
   tick: number;
-  bg(x: number, y: number): { hue: number; brightness: number };
+  bg(x: number, y: number): Background;
   tankW: number;
   tankH: number;
 }
@@ -153,7 +154,7 @@ export function sense(f: SensingFish, ctx: SenseContext, out: Float32Array): voi
     if (o === f) continue;
     const color = expressedColor(o.traits, o.sex);
     const bg = ctx.bg(o.x, o.y);
-    const range = viewRange * visibility(color, bg.hue, bg.brightness);
+    const range = viewRange * visibility(color, bg);
     const d = castAt(f, CH_FISH, o.x, o.y, o.traits.size, range);
     if (d < mateDist && o.sex !== f.sex) {
       mateDist = d;

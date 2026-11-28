@@ -11,8 +11,6 @@ export const CONFIG = {
   /** Background colors of the sand and the open water. The renderer uses the hues. */
   BG_WATER_HUE: 0.55,
   BG_SAND_HUE: 0.11,
-  BG_WATER_BRIGHTNESS: 0.5,
-  BG_SAND_BRIGHTNESS: 0.7,
   /** Share of the tank width, from the left, that is the algae column. */
   ALGAE_ZONE_FRAC: 0.3,
   /** Share of the tank width, from the right, that is the bubbles column. */
@@ -70,8 +68,10 @@ export const CONFIG = {
   /** Visibility weights: hue contrast and brightness contrast with the background. */
   VIS_HUE_W: 0.5,
   VIS_BRIGHT_W: 0.5,
-  /** Visibility bonus for any non-solid pattern. */
-  VIS_PATTERN_BONUS: 0.15,
+  /** Visibility added by a pattern that does not match the background texture (a plain fish pays nothing). */
+  VIS_PATTERN_MISMATCH: 0.15,
+  /** Visibility removed by a pattern matching the background texture, scaled by how close the second tone is. */
+  VIS_PATTERN_MATCH: 0.25,
 
   // Nutrients and food
   /** Fertilizer field resolution. */

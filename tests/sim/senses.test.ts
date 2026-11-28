@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
+import type { Background } from '../../src/sim/habitat';
 import { Rng } from '../../src/sim/rng';
 import {
   INPUT_COUNT,
@@ -30,7 +31,7 @@ function makeCtx(
   fish: SensingFish[],
   food: Food[] = [],
   predators: SensingPredator[] = [],
-  bg = { hue: 0.5, brightness: 0.5 },
+  bg: Background = { hue: 0.5, hue2: 0.5, brightness: 0.5, texture: 'solid', noise: 0 },
   dirt: Food[] = [],
 ): SenseContext {
   const fg = new SpatialGrid<SensingFish>(100, W, H);
@@ -106,7 +107,7 @@ test.each([
 });
 
 test('a camouflaged fish is seen at a shorter range than a contrasting fish', () => {
-  const bg = { hue: 0.5, brightness: 0.5 };
+  const bg: Background = { hue: 0.5, hue2: 0.5, brightness: 0.5, texture: 'solid', noise: 0 };
   const color = (hue: number, brightness: number): ColorGenes =>
     ({ hue, brightness, pattern: 'solid', patternCount: 1, hue2: 0 });
   const me = makeFish(100, 450);
@@ -194,7 +195,7 @@ test('mate appeal comes only from the opposite sex and grows with male size', ()
     o.traits.size = size;
     return o;
   };
-  const appeal = (o: SensingFish) => run(me, makeCtx([me, o], [], [], { hue: 0.5, brightness: 0 }))[IN('mate appeal')];
+  const appeal = (o: SensingFish) => run(me, makeCtx([me, o], [], [], { hue: 0.5, hue2: 0.5, brightness: 0, texture: 'solid', noise: 0 }))[IN('mate appeal')];
   expect(appeal(other('M'))).toBeGreaterThan(0);
   expect(appeal(other('M', 20))).toBeGreaterThan(appeal(other('M')));
   expect(appeal(other('F'))).toBe(0);

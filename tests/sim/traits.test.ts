@@ -10,6 +10,7 @@ import {
   randomTraits,
   visibility,
   type ColorGenes,
+  type Pattern,
 } from '../../src/sim/traits';
 
 const R = CONFIG.TRAIT_RANGES;
@@ -106,13 +107,57 @@ test.each([
   expect(accepts(t, female(color), 'F')).toBe(ok);
 });
 
+const algae = { ...CONFIG.HABITATS.algae, noise: 0 };
+// Main colors off the background (base contrast 0.6), so the pattern term is not hidden by the MIN_VISIBILITY floor.
+const coat = (pattern: Pattern, hue2: number): ColorGenes =>
+  ({ hue: algae.hue + 0.4, brightness: algae.brightness + 0.4, pattern, patternCount: 3, hue2 });
+
 test('camouflaged color is less visible', () => {
-  const bg = { hue: 0.55, b: 0.3 };
+  const bg = { ...CONFIG.HABITATS.water, hue: 0.55, brightness: 0.3, noise: 0 };
   const camo = { hue: 0.55, brightness: 0.3, pattern: 'solid' as const, patternCount: 1, hue2: 0.55 };
   const loud = { hue: 0.05, brightness: 1, pattern: 'stripes' as const, patternCount: 4, hue2: 0.6 };
-  expect(visibility(camo, bg.hue, bg.b)).toBeLessThan(visibility(loud, bg.hue, bg.b));
-  expect(visibility(camo, bg.hue, bg.b)).toBeGreaterThanOrEqual(0.25);
-  expect(visibility(loud, bg.hue, bg.b)).toBeLessThanOrEqual(1);
+  expect(visibility(camo, bg)).toBeLessThan(visibility(loud, bg));
+  expect(visibility(camo, bg)).toBeGreaterThanOrEqual(CONFIG.MIN_VISIBILITY);
+  expect(visibility(loud, bg)).toBeLessThanOrEqual(1);
   const plain = { ...loud, brightness: 0.3, pattern: 'solid' as const };
-  expect(visibility({ ...plain, pattern: 'stripes' }, bg.hue, bg.b)).toBeGreaterThan(visibility(plain, bg.hue, bg.b));
+  expect(visibility({ ...plain, pattern: 'stripes' }, bg)).toBeGreaterThan(visibility(plain, bg));
+});
+
+test('a matching pattern in a close second tone hides better than a solid coat', () => {
+  expect(visibility(coat('stripes', algae.hue2), algae)).toBeLessThan(visibility(coat('solid', 0), algae));
+});
+
+test('a matching pattern in a far second tone hides less', () => {
+  expect(visibility(coat('stripes', algae.hue2 + 0.5), algae)).toBeGreaterThan(visibility(coat('stripes', algae.hue2), algae));
+});
+
+test('a solid coat on a textured background pays nothing for the pattern', () => {
+  const c = { ...coat('solid', 0), hue: 0.9 };
+  expect(visibility(c, algae)).toBeCloseTo(
+    CONFIG.VIS_HUE_W * 2 * hueDist(0.9, algae.hue) + CONFIG.VIS_BRIGHT_W * Math.abs(c.brightness - algae.brightness));
+});
+
+test('bands never camouflage', () => {
+  for (const h of Object.values(CONFIG.HABITATS)) {
+    const bg = { ...h, noise: 0 };
+    const c = { hue: h.hue, brightness: h.brightness, pattern: 'bands' as const, patternCount: 3, hue2: h.hue2 };
+    // colors match exactly, so only the mismatch term is left
+    expect(visibility(c, bg)).toBeCloseTo(Math.max(CONFIG.MIN_VISIBILITY, CONFIG.VIS_PATTERN_MISMATCH));
+  }
+});
+
+test('visibility stays within MIN_VISIBILITY..1', () => {
+  const rng = new Rng(8);
+  const patterns: Pattern[] = ['solid', 'stripes', 'spots', 'bands'];
+  for (const h of Object.values(CONFIG.HABITATS)) {
+    for (let i = 0; i < 200; i++) {
+      const c: ColorGenes = {
+        hue: rng.next(), brightness: rng.next(), pattern: patterns[Math.floor(rng.next() * 4)],
+        patternCount: 3, hue2: rng.next(),
+      };
+      const v = visibility(c, { ...h, noise: 0 });
+      expect(v).toBeGreaterThanOrEqual(CONFIG.MIN_VISIBILITY);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  }
 });
