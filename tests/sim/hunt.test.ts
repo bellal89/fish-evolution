@@ -13,8 +13,8 @@ import {
 import { Rng } from '../../src/sim/rng';
 
 test('hunger grows per kind and caps at 1', () => {
-  expect(hungerTick(0, 'shallow')).toBeCloseTo(1 / 2400);
-  expect(hungerTick(0, 'deep')).toBeCloseTo(1 / 6000);
+  expect(hungerTick(0, 'shallow')).toBeCloseTo(1 / 4800);
+  expect(hungerTick(0, 'deep')).toBeCloseTo(1 / 12000);
   expect(hungerTick(1, 'deep')).toBe(1);
 });
 test('a big meal fills, a small one barely', () => {

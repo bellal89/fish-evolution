@@ -219,7 +219,7 @@ export const CONFIG = {
   /** The predator steers toward an egg this close to its edge. */
   PRED_EGG_REACH: 15,
   /** Hunger gained per tick, per predator kind. */
-  HUNGER_RATE: { shallow: 1 / 2400, deep: 1 / 6000 },
+  HUNGER_RATE: { shallow: 1 / 4800, deep: 1 / 12000 },
   /** Hunger removed by a meal, per squared prey size. */
   MEAL_PER_SIZE2: 0.0025,
   /** A predator hunts only at or above this hunger. */
