@@ -3,7 +3,7 @@ import type { ColorGenes } from '../sim/traits';
 import { rayAngle } from '../sim/senses';
 import { lightCenter } from '../sim/light';
 import type { FishView, FoodView, PredatorSnap, Rock, SelectedFish, Snapshot } from '../protocol';
-import { patternMarks } from './patterns';
+import { hash01, patternMarks } from './patterns';
 import type { View } from './view';
 
 /** Wall-clock seconds, only for decorative motion (sway, tail wiggle). */
@@ -63,6 +63,8 @@ export function drawAquarium(ctx: CanvasRenderingContext2D, scene: Snapshot, vie
   drawWater(ctx, W, H, t, scene.tick);
   drawSand(ctx, W, H);
   for (const r of scene.rocks) drawRock(ctx, r);
+  drawThicket(ctx, W, H, t);
+  drawBubbles(ctx, W, H, t);
   for (const a of scene.food.algae) drawAlgae(ctx, a.x, a.y, a.biomass, t);
   drawParticles(ctx, scene);
   for (const b of scene.food.bodies) drawBody(ctx, b);
@@ -147,6 +149,75 @@ function drawAlgae(ctx: CanvasRenderingContext2D, x: number, y: number, biomass:
     ctx.moveTo(bx, y);
     ctx.quadraticCurveTo(bx - sway * 0.5, y - h * 0.5, bx + sway, y - h * (0.8 + 0.1 * i));
     ctx.stroke();
+  }
+}
+
+const STALK_COUNT = 40;
+/** Stalk x as a fraction of the zone width, base-to-tip height as a fraction of the water height, and sway phase. */
+const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
+  fx: (i + hash01(i, 0)) / STALK_COUNT,
+  top: 0.05 + 0.1 * hash01(i, 1),
+  phase: hash01(i, 2) * Math.PI * 2,
+  mix: hash01(i, 3),
+}));
+
+const VENT_COUNT = 5;
+const BUBBLES_PER_VENT = 7;
+const VENTS = Array.from({ length: VENT_COUNT }, (_, i) => ({
+  fx: (i + 0.2 + 0.6 * hash01(i, 10)) / VENT_COUNT,
+  speed: 14 + 10 * hash01(i, 11),
+  phase: hash01(i, 12),
+}));
+
+/** Dense algae along the left wall: a green tint and swaying stalks reaching almost to the surface. */
+function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time): void {
+  const zoneW = W * CONFIG.ALGAE_ZONE_FRAC;
+  const base = H - CONFIG.SAND_H + 4;
+  const { hue, hue2, brightness } = CONFIG.HABITATS.algae;
+  const tint = ctx.createLinearGradient(0, 0, zoneW, 0);
+  tint.addColorStop(0, `hsla(${hue * 360}, 60%, 30%, 0.22)`);
+  tint.addColorStop(1, `hsla(${hue * 360}, 60%, 30%, 0)`);
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, zoneW, H);
+
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 3;
+  for (const s of STALKS) {
+    const x = s.fx * zoneW;
+    const topY = H * s.top;
+    const sway = Math.sin(t * 0.8 + s.phase) * 14;
+    const h = (s.mix < 0.5 ? hue : hue2) * 360;
+    ctx.strokeStyle = `hsl(${h}, ${20 + 70 * brightness}%, ${22 + 26 * brightness}%)`;
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.quadraticCurveTo(x - sway * 0.6, (base + topY) / 2, x + sway, topY);
+    ctx.stroke();
+  }
+}
+
+/** Bubble vents on the sand along the right wall: a pale tint and small bubbles rising to the surface. */
+function drawBubbles(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time): void {
+  const zoneX = W * (1 - CONFIG.BUBBLE_ZONE_FRAC);
+  const zoneW = W - zoneX;
+  const base = H - CONFIG.SAND_H;
+  const waterH = base;
+  const tint = ctx.createLinearGradient(zoneX, 0, W, 0);
+  tint.addColorStop(0, 'rgba(210,240,255,0)');
+  tint.addColorStop(1, 'rgba(210,240,255,0.1)');
+  ctx.fillStyle = tint;
+  ctx.fillRect(zoneX, 0, zoneW, H);
+
+  ctx.fillStyle = 'rgba(225,245,255,0.45)';
+  for (let v = 0; v < VENT_COUNT; v++) {
+    const vent = VENTS[v];
+    const vx = zoneX + vent.fx * zoneW;
+    for (let b = 0; b < BUBBLES_PER_VENT; b++) {
+      const rise = (t * vent.speed + (vent.phase + b / BUBBLES_PER_VENT) * waterH) % waterH;
+      const wobble = Math.sin(rise * 0.05 + b * 2.1 + v) * 4;
+      ctx.beginPath();
+      ctx.arc(vx + wobble, base - rise, 1.2 + 1.6 * hash01(v * 16 + b, 13), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 

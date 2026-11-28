@@ -11,7 +11,7 @@ export interface Mark {
 }
 
 /** Cheap deterministic hash → [0,1) so a fish's spots don't jump between frames. */
-function hash01(id: number, k: number): number {
+export function hash01(id: number, k: number): number {
   let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(k + 1, 0xc2b2ae35);
   h ^= h >>> 13;
   h = Math.imul(h, 0x27d4eb2f);
