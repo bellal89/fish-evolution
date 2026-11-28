@@ -92,9 +92,8 @@ function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time)
   for (let i = 0; i < 6; i++) {
     const x = (W * (i + 0.5)) / 6 + Math.sin(t * 0.15 + i * 1.7) * 30;
     const w = 50 + 30 * Math.sin(i * 2.3);
-    const alpha = 0.08;
     const lg = ctx.createLinearGradient(0, 0, 0, H * 0.9);
-    lg.addColorStop(0, `rgba(200,240,255,${alpha})`);
+    lg.addColorStop(0, 'rgba(200,240,255,0.08)');
     lg.addColorStop(1, 'rgba(200,240,255,0)');
     ctx.fillStyle = lg;
     ctx.beginPath();
