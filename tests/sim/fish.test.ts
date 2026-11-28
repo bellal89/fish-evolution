@@ -3,7 +3,7 @@ import { InnovationTracker, createMinimalGenome, type Genome } from '../../src/n
 import { addNode, mutateGenome } from '../../src/neat/mutate';
 import { CONFIG } from '../../src/sim/config';
 import {
-  advanceAge, applyOutputs, topSpeed, createFish, excrete, isDead, isMature, maxEnergy, payCost, tickCost, updateReady, wasteHarm,
+  advanceAge, applyOutputs, topSpeed, createFish, excrete, isDead, isMature, maturityAge, maxEnergy, payCost, tickCost, updateReady, wasteHarm,
   type Fish,
 } from '../../src/sim/fish';
 import { Rng } from '../../src/sim/rng';
@@ -41,6 +41,14 @@ test('brain cost grows with size', () => {
   const a = mk(() => {}, small.g);
   const b = mk(() => {}, big.g);
   expect(tickCost(b)).toBeGreaterThan(tickCost(a));
+});
+
+test('a bigger body or brain matures later', () => {
+  const brainy = mkGenome();
+  addNode(brainy.g, brainy.rng, brainy.t);
+  const base = maturityAge(mk());
+  expect(maturityAge(mk(f => { f.traits.size = 20; }))).toBeGreaterThan(base);
+  expect(maturityAge(mk(() => {}, brainy.g))).toBeGreaterThan(base);
 });
 
 test('faster fish pays more', () => {
@@ -138,7 +146,7 @@ test('starves at zero energy, dies of old age', () => {
 test('maturity, cooldown and ready', () => {
   const f = mk();
   expect(isMature(f)).toBe(false);
-  f.age = CONFIG.MATURITY_TICKS - 1;
+  f.age = maturityAge(f) - 1;
   advanceAge(f);
   expect(isMature(f)).toBe(true);
   updateReady(f);
@@ -178,6 +186,6 @@ test('waste age kills: isDead when age + wasteAge reaches lifespan, maturity use
   expect(isDead(f)).toBe(false);
   f.wasteAge = 10;
   expect(isDead(f)).toBe(true);
-  const young = mk(g => { g.wasteAge = CONFIG.MATURITY_TICKS; });
+  const young = mk(g => { g.wasteAge = maturityAge(g); });
   expect(isMature(young)).toBe(false);
 });
