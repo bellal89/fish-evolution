@@ -78,7 +78,7 @@ export function mouthOf(p: Predator): number {
   return p.kind === 'deep' ? body * CONFIG.DEEP_MOUTH_MULT : body;
 }
 
-/** Fish that kind can eat at this hunger: big enough and low enough to swallow. */
+/** True when the predator can eat this fish at its hunger: big enough and low enough to swallow. */
 export function edible(p: Predator, f: Fish): boolean {
   return f.traits.size >= minPreySize(p.hunger) && canSwallow(f.traits, mouthOf(p));
 }
