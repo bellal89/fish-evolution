@@ -161,7 +161,7 @@ const STALK_SEGMENTS = 18;
 /** Stalk x as a fraction of the zone width, tip y as a fraction of the tank height, wave shape, which of the two greens, and its leaves. */
 const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
   fx: (i + hash01(i, 0)) / STALK_COUNT,
-  top: 0.05 + 0.1 * hash01(i, 1),
+  top: 0.02 * hash01(i, 1),
   phase: hash01(i, 2) * Math.PI * 2,
   mix: hash01(i, 3),
   /** Full waves from the sand to the tip. */
@@ -175,8 +175,8 @@ const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
   })),
 }));
 
-const VENT_COUNT = 6;
-const BUBBLES_PER_VENT = 13;
+const VENT_COUNT = 9;
+const BUBBLES_PER_VENT = 18;
 const VENTS = Array.from({ length: VENT_COUNT }, (_, v) => ({
   fx: (v + 0.2 + 0.6 * hash01(v, 10)) / VENT_COUNT,
   speed: 14 + 10 * hash01(v, 11),
@@ -198,7 +198,7 @@ const VENTS = Array.from({ length: VENT_COUNT }, (_, v) => ({
   }),
 }));
 
-/** Dense weed along the left wall: a green tint and dark wavy stalks with a few leaves, reaching almost to the surface. */
+/** Dense weed along the left wall: a green tint and dark wavy stalks with a few leaves, reaching up to the surface. */
 function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time): void {
   const zoneW = W * CONFIG.ALGAE_ZONE_FRAC;
   const base = H - CONFIG.SAND_H + 4;
