@@ -208,6 +208,24 @@ export const CONFIG = {
   PRED_WANDER_TURN: 0.3,
   /** The predator steers toward an egg this close to its edge. */
   PRED_EGG_REACH: 15,
+  /** Hunger gained per tick, per predator kind. */
+  HUNGER_RATE: { shallow: 1 / 2400, deep: 1 / 6000 },
+  /** Hunger removed by a meal, per squared prey size. */
+  MEAL_PER_SIZE2: 0.0025,
+  /** A predator hunts only at or above this hunger. */
+  HUNT_HUNGER: 0.3,
+  /** Fish within this of a candidate count as its neighbours when judging oddity and isolation. */
+  ODDITY_RADIUS: 80,
+  /** Weight of oddity in target choice. */
+  ODD_W: 1.5,
+  /** Weight of isolation in target choice. */
+  ISO_W: 1,
+  /** Fish within this of a striking predator's target can confuse it. */
+  CONFUSION_RADIUS: 60,
+  /** Chance per tick of losing the target, per fish around it. */
+  CONFUSION_PER_FISH: 0.04,
+  /** Cap on the per-tick confusion chance. */
+  CONFUSION_MAX: 0.5,
   /** Least energy an egg should hold; a clutch is sized by this. */
   EGG_MIN_ENERGY: 10,
   MAX_CLUTCH: 4,
