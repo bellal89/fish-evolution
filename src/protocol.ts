@@ -1,6 +1,8 @@
 // Plain data passed from the simulation (worker) to the UI.
 import type { Genome } from './neat/genome';
 import type { Rock } from './sim/food';
+import type { PredatorKind } from './sim/hunt';
+import type { PredatorState } from './sim/predator';
 import type { StatPoint } from './sim/stats';
 import type { ColorGenes, Sex, Traits } from './sim/traits';
 
@@ -22,7 +24,8 @@ export interface PredatorSnap {
   y: number;
   heading: number;
   size: number;
-  state: 'patrol' | 'chase' | 'rest';
+  kind: PredatorKind;
+  state: PredatorState;
 }
 
 export type { Rock };
@@ -122,8 +125,8 @@ export type ToWorker =
   /** With a seed, a new start; without, the same start again. */
   | { type: 'arenaRestart'; seed?: number }
   | { type: 'arenaSpeed'; speed: ArenaSpeed }
-  /** Set the fish and predators per side and restart both sides with the same start. */
-  | { type: 'arenaCount'; count: number; predators: number }
+  /** Set the fish and the predators of each kind per side and restart both sides with the same start. */
+  | { type: 'arenaCount'; count: number; shallow: number; deep: number }
   | { type: 'arenaSelect'; side: Side; id: number | null }
   /** Send the main world as a file. */
   | { type: 'export' }

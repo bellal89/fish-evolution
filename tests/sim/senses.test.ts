@@ -11,7 +11,7 @@ import {
   type SensingPredator,
 } from '../../src/sim/senses';
 import { SpatialGrid } from '../../src/sim/spatial';
-import { randomTraits, type ColorGenes } from '../../src/sim/traits';
+import { randomTraits, visibility, type ColorGenes } from '../../src/sim/traits';
 
 const W = CONFIG.TANK_W;
 const H = CONFIG.TANK_H;
@@ -60,7 +60,7 @@ test.each([
   const me = makeFish(100, 450);
   const ctx = kind === 'food'
     ? makeCtx([me], [{ x: 200, y: 450, amount: 1 }])
-    : makeCtx([me], [], [{ x: 200, y: 450, speed: 0, maxSpeed: 4, size: 6 }]);
+    : makeCtx([me], [], [{ x: 200, y: 450, speed: 0, maxSpeed: 4, size: 6, kind: 'shallow', state: 'patrol' }]);
   const out = run(me, ctx);
   expect(out[2 * 3 + ch]).toBeGreaterThan(0.5);
   for (const ray of [0, 1, 3, 4]) expect(out[ray * 3 + ch]).toBe(0);
@@ -74,7 +74,7 @@ test('food the fish is inside reads full strength on every ray', () => {
 
 test('a slow predator behind is neither seen nor felt', () => {
   const me = makeFish(100, 450);
-  const out = run(me, makeCtx([me], [], [{ x: 60, y: 450, speed: CONFIG.LATERAL_MIN_SPEED, maxSpeed: 4, size: 20 }]));
+  const out = run(me, makeCtx([me], [], [{ x: 60, y: 450, speed: CONFIG.LATERAL_MIN_SPEED, maxSpeed: 4, size: 20, kind: 'shallow', state: 'patrol' }]));
   for (let r = 0; r < CONFIG.RAY_COUNT; r++) expect(out[r * 3 + 2]).toBe(0);
   for (let i = IN('felt front'); i <= IN('felt right'); i++) expect(out[i]).toBe(0);
 });
@@ -98,7 +98,7 @@ test.each([
   const me = makeFish(100, 450);
   const ctx = kind === 'fish'
     ? makeCtx([me, makeFish(x, y, { speed: 3 })])
-    : makeCtx([me], [], [{ x, y, speed: 3, maxSpeed: 4, size: 6 }]);
+    : makeCtx([me], [], [{ x, y, speed: 3, maxSpeed: 4, size: 6, kind: 'shallow', state: 'patrol' }]);
   const out = run(me, ctx);
   for (let i = 16; i < 20; i++) {
     if (i === input) expect(out[i]).toBeGreaterThan(0);
@@ -109,12 +109,26 @@ test.each([
 test('a fish in the bubbles feels movers weaker', () => {
   const felt = (x: number) => {
     const me = makeFish(x, 300);
-    const pred = { x: x + 90, y: 300, speed: 4, maxSpeed: 4, size: 6 };
+    const pred: SensingPredator = { x: x + 90, y: 300, speed: 4, maxSpeed: 4, size: 6, kind: 'shallow', state: 'patrol' };
     const ctx = makeCtx([me, makeFish(x + 90, 310, { speed: 3 })], [], [pred]);
     return run(me, { ...ctx, bg: makeBackground([]) })[IN('felt front')];
   };
   expect(felt(800)).toBeGreaterThan(0);
   expect(felt(1500)).toBeCloseTo(felt(800) * (1 - CONFIG.BUBBLE_NOISE));
+});
+
+test('fish see a lurking deep predator only close up, a moving one at full range', () => {
+  // The predator's coat matches the sand.
+  const sand: Background = { ...CONFIG.HABITATS.bottom, noise: 0 };
+  const seen = (d: number, state: SensingPredator['state'], speed: number) => {
+    const me = makeFish(100, 450);
+    const pred: SensingPredator = { x: 100 + 20 + d, y: 450, speed, maxSpeed: 4, size: 20, kind: 'deep', state }; // d to its edge
+    return run(me, makeCtx([me], [], [pred], sand))[2 * 3 + 2] > 0;
+  };
+  const close = visibility(CONFIG.DEEP_COAT, sand) * 200; // viewRange 200
+  expect(seen(close + 10, 'lurk', 0)).toBe(false);
+  expect(seen(close + 10, 'strike', CONFIG.DEEP_DASH_SPEED)).toBe(true);
+  expect(seen(close - 10, 'lurk', 0)).toBe(true);
 });
 
 test('a camouflaged fish is seen at a shorter range than a contrasting fish', () => {
@@ -224,7 +238,7 @@ test('all inputs finite and within [-1,1]', () => {
     });
   }
   const food: Food[] = Array.from({ length: 300 }, () => ({ x: rng.range(0, W), y: rng.range(0, H), amount: rng.range(0, 3) }));
-  const preds: SensingPredator[] = [{ x: 800, y: 400, speed: 5, maxSpeed: 4, size: 40 }];
+  const preds: SensingPredator[] = [{ x: 800, y: 400, speed: 5, maxSpeed: 4, size: 40, kind: 'shallow', state: 'patrol' }];
   const ctx = makeCtx(fish, food, preds);
   ctx.alarms = [{ x: 800, y: 400, tick: 0 }];
   ctx.tick = 10;

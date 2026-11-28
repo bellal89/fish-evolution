@@ -7,7 +7,7 @@ import type { Predator } from './predator';
 import { MAX_FISH_SIZE, attraction, expressedColor, visibility } from './traits';
 
 export type SensingFish = Pick<Fish, 'x' | 'y' | 'heading' | 'speed' | 'energy' | 'age' | 'wasteAge' | 'sex' | 'traits' | 'ready'>;
-export type SensingPredator = Pick<Predator, 'x' | 'y' | 'speed' | 'maxSpeed' | 'size'>;
+export type SensingPredator = Pick<Predator, 'x' | 'y' | 'speed' | 'maxSpeed' | 'size' | 'kind' | 'state'>;
 
 export interface SenseContext {
   food: SpatialGrid<{ x: number; y: number; amount: number }>;
@@ -162,7 +162,9 @@ export function sense(f: SensingFish, ctx: SenseContext, out: Float32Array): voi
     }
   }
   for (const p of ctx.predators) {
-    castAt(f, CH_PRED, p.x, p.y, p.size, viewRange);
+    // A lurking deep predator hides in its coat; moving, it is seen at full range.
+    const range = p.kind === 'deep' && p.state === 'lurk' ? viewRange * visibility(CONFIG.DEEP_COAT, ctx.bg(p.x, p.y)) : viewRange;
+    castAt(f, CH_PRED, p.x, p.y, p.size, range);
   }
 
   for (let i = 0; i < RAYS * 3; i++) {

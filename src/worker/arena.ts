@@ -9,10 +9,11 @@ export interface ArenaPick {
   brain: Brain | null;
 }
 
-/** Fish and predators per side. */
+/** Fish and predators of each kind per side. */
 export interface ArenaCounts {
   count: number;
-  predators: number;
+  shallow: number;
+  deep: number;
 }
 
 /** Two arena worlds with the same start that step in lockstep. */

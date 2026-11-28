@@ -187,11 +187,13 @@ export const CONFIG = {
   // Predator, reproduction, lineage
   /** Body radius. */
   PRED_SIZE: 20,
-  /** Its body height is PRED_SIZE × PRED_DEPTH, on the scale of a fish's size × depth; it swallows only lower fish. */
+  /** Its body height is PRED_SIZE × PRED_DEPTH, on the scale of a fish's size × depth; the shallow one swallows only lower fish. */
   PRED_DEPTH: 0.5,
+  /** The deep predator's mouth is this many times its body height, so it swallows deeper fish. */
+  DEEP_MOUTH_MULT: 1.5,
   /** Cruise speed while patrolling, per tick. */
   PRED_PATROL_SPEED: 1.2,
-  /** Chase speed, per tick; above the fastest fish. */
+  /** Strike speed, per tick; above the fastest fish. */
   PRED_DASH_SPEED: 4.2,
   /** Max heading change per tick at full turn, radians. */
   PRED_TURN_RATE: 0.05,
@@ -200,14 +202,60 @@ export const CONFIG = {
   /** Spotting range for a fully visible fish. */
   PRED_VIEW_RANGE: 350,
   PRED_STAMINA_MAX: 25,
-  /** Stamina lost per chasing tick. */
+  /** Stamina lost per striking tick. */
   PRED_STAMINA_DRAIN: 1,
-  /** Stamina gained per resting or patrolling tick. */
+  /** Stamina gained per tick when not striking. */
   PRED_STAMINA_REFILL: 0.5,
   /** Max random turn per tick while patrolling, as a share of full turn. */
   PRED_WANDER_TURN: 0.3,
+  /** Shallow predator's approach speed while stalking; below LATERAL_MIN_SPEED, so fish do not feel it. */
+  STALK_SPEED: 0.8,
+  /** A stalk that has not reached strike range by then is given up. */
+  STALK_TICKS: 240,
+  /** The shallow predator strikes from this distance to its target. */
+  STRIKE_RANGE: 80,
+  /** Share of the shallow predator's spotting range left in full shade. */
+  LIGHT_VIS_MIN: 0.35,
   /** The predator steers toward an egg this close to its edge. */
   PRED_EGG_REACH: 15,
+  /** Hunger gained per tick, per predator kind. */
+  HUNGER_RATE: { shallow: 1 / 4800, deep: 1 / 12000 },
+  /** Hunger removed by a meal, per squared prey size. */
+  MEAL_PER_SIZE2: 0.0025,
+  /** A predator hunts only at or above this hunger. */
+  HUNT_HUNGER: 0.3,
+  /** Fish within this of a candidate count as its neighbours when judging oddity and isolation. */
+  ODDITY_RADIUS: 80,
+  /** Weight of oddity in target choice. */
+  ODD_W: 1.5,
+  /** Weight of isolation in target choice. */
+  ISO_W: 1,
+  /** Fish within this of a striking predator's target can confuse it. */
+  CONFUSION_RADIUS: 60,
+  /** Chance per tick of losing the target, per fish around it. */
+  CONFUSION_PER_FISH: 0.04,
+  /** Cap on the per-tick confusion chance. */
+  CONFUSION_MAX: 0.5,
+  /** The deep predator feels a fish moving at speed 4 or more this far, with no noise. */
+  DEEP_SENSE_RADIUS: 220,
+  /** The deep predator strikes a picked fish this close. */
+  DEEP_STRIKE_RANGE: 110,
+  /** Deep predator's strike speed, per tick. */
+  DEEP_DASH_SPEED: 4.6,
+  /** Deep predator's max heading change per tick, radians; fast enough to strike a fish right above it. */
+  DEEP_TURN_RATE: 0.25,
+  /** Longest deep strike, in ticks. */
+  DEEP_STRIKE_TICKS: 20,
+  /** Deep predator's speed swimming back down to the bottom, per tick. */
+  DEEP_RETURN_SPEED: 1.0,
+  /** Deep predator's speed moving along the bottom; below LATERAL_MIN_SPEED, so fish do not feel it. */
+  DEEP_RELOCATE_SPEED: 1.0,
+  /** Above this hunger a deep predator that waited too long moves to another spot. */
+  RELOCATE_HUNGER: 0.6,
+  /** Ticks a deep predator lurks without a strike before it may relocate. */
+  LURK_PATIENCE: 1200,
+  /** Deep predator's coat: sand colors with spots; it hides while lurking. */
+  DEEP_COAT: { hue: 0.11, hue2: 0.08, brightness: 0.6, pattern: 'spots', patternCount: 4 },
   /** Least energy an egg should hold; a clutch is sized by this. */
   EGG_MIN_ENERGY: 10,
   MAX_CLUTCH: 4,
@@ -224,8 +272,10 @@ export const CONFIG = {
   INITIAL_FISH: 150,
   /** Fish per arena side at first; the user can change it. */
   ARENA_FISH: 5,
-  /** Predators per arena side at first; the user can change it. */
-  ARENA_PREDATORS: 1,
+  /** Shallow predators per arena side at first; the user can change it. */
+  ARENA_SHALLOW: 1,
+  /** Deep predators per arena side at first; the user can change it. */
+  ARENA_DEEP: 1,
   /** Energy each initial fish starts with. */
   INITIAL_FISH_ENERGY: 80,
   /** All nutrients in the tank. */
@@ -236,8 +286,6 @@ export const CONFIG = {
   BITE_COOLDOWN: 5,
   /** A fish touches food within its size plus this. */
   EAT_REACH: 4,
-  /** Ticks a predator stays sated after eating a fish. */
-  PRED_SATIETY_TICKS: 600,
   /** Cell size of the per-tick spatial grids. */
   GRID_CELL: 200,
 

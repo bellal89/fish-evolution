@@ -6,7 +6,7 @@ import { Arena, type ArenaPick } from '../../src/worker/arena';
 
 const leaderPick: ArenaPick = { choice: { kind: 'leader' }, brain: randomBrain(77, 0) };
 const randomPick: ArenaPick = { choice: { kind: 'random' }, brain: null };
-const counts = { count: CONFIG.ARENA_FISH, predators: CONFIG.ARENA_PREDATORS };
+const counts = { count: CONFIG.ARENA_FISH, shallow: CONFIG.ARENA_SHALLOW, deep: CONFIG.ARENA_DEEP };
 const fishAt = (w: World) => w.fish.map(f => [f.x, f.y, f.heading]);
 const kill = (w: World) => { for (const f of w.fish) f.age = f.traits.lifespanTicks; };
 

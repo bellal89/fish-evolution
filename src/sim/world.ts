@@ -8,8 +8,13 @@ import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
 import { FertilizerField } from './nutrients';
-import { ScriptedPredator, canSwallow, createPredator, stepPredator, type Predator, type PredatorView } from './predator';
+import { afterMeal, wantsToHunt, type PredatorKind } from './hunt';
+import { DeepAmbusher } from './deep';
+import {
+  createPredator, edible, setState, stepPredator, type Predator, type PredatorController, type PredatorView,
+} from './predator';
 import { canMate, mate, type Egg } from './reproduction';
+import { ShallowHunter } from './shallow';
 import { Rng } from './rng';
 import { INPUT_COUNT, OUTPUT_COUNT, sense, type SenseContext } from './senses';
 import { SpatialGrid } from './spatial';
@@ -77,7 +82,7 @@ export class World {
   /** An arena world has no mating. */
   private readonly arena: boolean;
   private readonly tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
-  private readonly controller = new ScriptedPredator();
+  private readonly controllers: Record<PredatorKind, PredatorController> = { shallow: new ShallowHunter(), deep: new DeepAmbusher() };
   private readonly fishGrid = new SpatialGrid<Fish>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
   private readonly foodGrid = new SpatialGrid<FoodItem>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
   private readonly dirtGrid = new SpatialGrid<Dirt>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
@@ -89,9 +94,9 @@ export class World {
 
   /**
    * Creates a new world from a seed, or continues a saved one.
-   * With `arena`, it is one side of the arena: `count` fish with that brain and the arena body, and `predators` predators.
+   * With `arena`, it is one side of the arena: `count` fish with that brain and the arena body, `shallow` shallow and `deep` deep predators.
    */
-  constructor(from: number | WorldSave, arena?: Brain & { count: number; predators: number }) {
+  constructor(from: number | WorldSave, arena?: Brain & { count: number; shallow: number; deep: number }) {
     this.arena = arena !== undefined;
     if (typeof from === 'number') {
       const { TANK_W: w, TANK_H: h } = CONFIG;
@@ -112,12 +117,18 @@ export class World {
         this.fish.push(f);
         this.lineage.born(f.id, null, genome, traits);
       }
-      for (let i = 0; i < (arena ? arena.predators : 1); i++) {
+      for (let i = 0; i < (arena ? arena.shallow : 1); i++) {
         this.predators.push(createPredator(
+          'shallow',
           this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE),
           this.rng.range(CONFIG.PRED_SIZE, waterH - CONFIG.PRED_SIZE),
           this.rng.range(-Math.PI, Math.PI),
         ));
+      }
+      // The deep predator lies on the bottom, level.
+      for (let i = 0; i < (arena ? arena.deep : 1); i++) {
+        const x = this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE);
+        this.predators.push(createPredator('deep', x, waterH - CONFIG.PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
       }
 
       // Whatever the fish and the initial algae do not hold starts as fertilizer, spread evenly.
@@ -139,7 +150,7 @@ export class World {
       food: this.foodGrid, dirt: this.dirtGrid, fish: this.fishGrid, predators: this.predators, alarms: this.alarms,
       tick: 0, bg: makeBackground(this.food.rocks), tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
     };
-    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg };
+    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg, tick: 0 };
   }
 
   save(): WorldSave {
@@ -194,6 +205,7 @@ export class World {
     this.senseCtx.alarms = this.alarms = this.alarms.filter(a => this.tick - a.tick < CONFIG.ALARM_TICKS);
     this.senseCtx.tick = this.tick;
     this.predView.eggs = this.eggs;
+    this.predView.tick = this.tick;
   }
 
   private stepFish(): void {
@@ -259,25 +271,23 @@ export class World {
   private stepPredators(): void {
     const eaten = new Set<Fish>();
     for (const p of this.predators) {
-      const chased = p.state === 'chase' ? p.targetId : null;
-      stepPredator(p, this.controller.decide(p, this.predView, this.rng), CONFIG.TANK_W, CONFIG.TANK_H);
-      // A chase that switched target or stopped is an escape; a kill ends it below instead.
-      if (chased !== null && p.targetId !== chased) this.events.escapes++;
-      if (p.state === 'chase' && p.targetId !== chased) this.events.attacks++;
+      const struck = p.state === 'strike' ? p.targetId : null;
+      stepPredator(p, this.controllers[p.kind].decide(p, this.predView, this.rng), CONFIG.TANK_W, CONFIG.TANK_H);
+      // A strike that stopped is an escape; a kill ends it below instead.
+      if (struck !== null && p.targetId !== struck) this.events.escapes++;
+      if (p.state === 'strike' && p.targetId !== struck) this.events.attacks++;
 
-      for (const f of this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE)) {
-        if (eaten.has(f) || !canSwallow(f.traits) || Math.hypot(f.x - p.x, f.y - p.y) >= p.size + f.traits.size) continue;
-        const isTarget = p.state === 'chase' && p.targetId === f.id;
-        if (!isTarget && p.satiety > 0) continue;
-        eaten.add(f);
-        p.gut += f.energy + f.gut;
-        p.satiety = CONFIG.PRED_SATIETY_TICKS;
-        this.alarms.push({ x: f.x, y: f.y, tick: this.tick });
-        this.recordDeath(f);
-        if (isTarget) {
-          p.state = 'patrol';
-          p.targetId = null;
-        }
+      const meal = this.meal(p, eaten);
+      if (meal) {
+        eaten.add(meal);
+        p.gut += meal.energy + meal.gut;
+        p.hunger = afterMeal(p.hunger, meal.traits.size);
+        this.alarms.push({ x: meal.x, y: meal.y, tick: this.tick });
+        this.recordDeath(meal);
+        // Every attack ends as a kill of its target or an escape.
+        if (p.state === 'strike' && meal.id !== p.targetId) this.events.escapes++;
+        setState(p, p.kind === 'shallow' ? 'patrol' : 'return');
+        p.targetId = null;
       }
 
       for (const e of [...this.eggs]) {
@@ -287,6 +297,18 @@ export class World {
       if (waste > 0) this.food.addWaste(p.x, p.y, waste);
     }
     if (eaten.size > 0) this.fish = this.fish.filter(f => !eaten.has(f));
+  }
+
+  /**
+   * The fish this predator eats now, if any. A striking shallow predator eats only its target;
+   * a hungry deep one, lurking or striking, any edible fish at its mouth: that is what an ambush is.
+   */
+  private meal(p: Predator, eaten: ReadonlySet<Fish>): Fish | undefined {
+    const touches = (f: Fish) => !eaten.has(f) && Math.hypot(f.x - p.x, f.y - p.y) < p.size + f.traits.size;
+    const near = this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE);
+    if (p.kind === 'shallow') return p.state === 'strike' ? near.find(f => f.id === p.targetId && touches(f)) : undefined;
+    const ambush = wantsToHunt(p.hunger) && (p.state === 'lurk' || p.state === 'strike');
+    return ambush ? near.find(f => edible(p, f) && touches(f)) : undefined;
   }
 
   private hatchEggs(): void {

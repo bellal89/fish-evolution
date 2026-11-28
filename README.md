@@ -2,9 +2,11 @@
 
 **Live demo:** https://bellal89.github.io/fish-evolution/
 
-A 2D aquarium in the browser where fish evolve on their own. Each fish has a NEAT neural network for a brain and genes for body (size, speed, vision, lifespan, mating threshold) and color (hue, brightness, pattern, separate for males and females). There is no fitness function and no generations: fish eat algae, plankton and eggs, mate with partners whose color they like (females also like large males), and get eaten by a scripted predator that spots fish more easily when their color stands out from the background around them. Nutrients go round a closed cycle (fish, waste, fertilizer, algae and plankton, back to fish), so the tank holds only as many fish as the nutrients allow. A spot of light sweeps the tank from wall to wall every two sim minutes, and plankton grows mostly near its center and dies off in the dark. A large fish spends more energy, but it can store much more (the store grows with the square of its size), so it lasts longer without food. A full fish does not eat. Fish smell waste and dead bodies. A fish that touches waste ages faster. A dead body has three times that effect. A fish that dies of hunger or old age sinks as a gray body, lies on the sand and dissolves into fertilizer. Sometimes the population dies out; press **⟲ Restart** then. Whatever survives and breeds is what you see.
+A 2D aquarium in the browser where fish evolve on their own. Each fish has a NEAT neural network for a brain and genes for body (size, speed, vision, lifespan, mating threshold) and color (hue, brightness, pattern, separate for males and females). There is no fitness function and no generations: fish eat algae, plankton and eggs, mate with partners whose color they like (females also like large males), and get eaten by two scripted predators (see below). Nutrients go round a closed cycle (fish, waste, fertilizer, algae and plankton, back to fish), so the tank holds only as many fish as the nutrients allow. A spot of light sweeps the tank from wall to wall every two sim minutes, and plankton grows mostly near its center and dies off in the dark. A large fish spends more energy, but it can store much more (the store grows with the square of its size), so it lasts longer without food. A full fish does not eat. Fish smell waste and dead bodies. A fish that touches waste ages faster. A dead body has three times that effect. A fish that dies of hunger or old age sinks as a gray body, lies on the sand and dissolves into fertilizer. Sometimes the population dies out; press **⟲ Restart** then. Whatever survives and breeds is what you see.
 
 The tank has three zones. The left third is a thicket of algae (green, striped light and shade), the right third is full of rising bubbles (pale blue), and the middle is open water. The sand at the bottom is a fourth background. A fish is hard to see when its coat matches the background where it swims, so each zone favors a different coat: green stripes in the thicket, pale blue spots in the bubbles, a plain blue body in the open water, brown spots on the sand. The bubbles also add noise to the lateral line, so a fish feels movement around it worse there. Bands are a costly signal: no background has bands, so a fish with bands is always easy to spot, but every mate likes it more. Which coats win depends on how these pressures balance.
+
+Two predators hunt the fish. The shallow predator hunts by sight: it spots a fish more easily when its color stands out from the background around it, and it sees better in the light. It stalks a fish slowly, then strikes with a fast dash. It picks a fish that looks different from the fish around it or swims alone; in a dense crowd it gets confused and often misses. It gets hungry over time, and after a small meal it soon wants more. The deep predator lies on the bottom in a sand coat with spots, so fish hardly see it until it moves. It does not look for fish, so color does not matter to it: it feels fast-moving fish with its lateral line and strikes upward. A still or slow fish is safe from it. Its mouth is bigger, so it can swallow deeper-bodied fish than the shallow one. The bubbles dull its sense, as they do for the fish.
 
 The simulation runs in your browser. Each visitor has a separate world. The browser saves the world every 30 seconds (IndexedDB), and the next visit continues it. **⟲ Restart** starts a new world.
 
@@ -31,7 +33,7 @@ npx tsx scripts/headless.ts [seed] [ticks]
 - **Offspring per fish**: average children of living fish.
 - **Size**, **Speed**: average body genes.
 - **Hidden neurons**, **Connections**: average brain size.
-- **Escapes**: share of predator chases that ended without a kill.
+- **Escapes**: share of predator strikes (by either predator) that ended without a kill.
 - **Food per fish**: food eaten per fish between samples.
 - **Matings per fish**: matings per fish between samples.
 - **Most common male hue**, **Most common female hue**, **Top pattern**: the most common expressed hue (in 15° steps) over time and the most common pattern now, per sex.
@@ -40,7 +42,7 @@ npx tsx scripts/headless.ts [seed] [ticks]
 
 ## Brain arena
 
-Press **Arena** to compare two brains side by side. The arena shows two copies of the tank with the same start: the same food, rocks, fish positions and predators. Each side has 5 fish that share one brain, and 1 predator. Change these numbers on the arena bar. All arena fish have the same standard body (each body gene at the middle of its range), so only the brain is different. The fish show the colors of the brain's owner. There is no mating in the arena.
+Press **Arena** to compare two brains side by side. The arena shows two copies of the tank with the same start: the same food, rocks, fish positions and predators. Each side has 5 fish that share one brain, 1 shallow predator and 1 deep predator. Change these numbers on the arena bar. All arena fish have the same standard body (each body gene at the middle of its range), so only the brain is different. The fish show the colors of the brain's owner. There is no mating in the arena.
 
 Choose the brain of each side in its list:
 

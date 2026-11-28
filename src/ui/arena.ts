@@ -20,16 +20,19 @@ export function mountArena(root: HTMLElement, send: (m: ToWorker) => void): { up
       <button data-act="new" title="New food, fish positions and random brains">New start</button>
       ${SPEEDS.map(s => `<button data-speed>${s === 0 ? '⏸' : `x${s}`}</button>`).join('')}
       <label title="Fish per side. A change starts both sides again from the same start">fish <input type="number" min="1" max="150" value="${CONFIG.ARENA_FISH}"></label>
-      <label title="Predators per side. A change starts both sides again from the same start">predators <input type="number" min="0" max="10" value="${CONFIG.ARENA_PREDATORS}"></label>
+      <label title="Shallow predators per side. A change starts both sides again from the same start">shallow <input type="number" min="0" max="10" value="${CONFIG.ARENA_SHALLOW}"></label>
+      <label title="Deep predators per side. A change starts both sides again from the same start">deep <input type="number" min="0" max="10" value="${CONFIG.ARENA_DEEP}"></label>
     </div>
     <div class="halves"></div>`;
   root.querySelector<HTMLButtonElement>('[data-act="same"]')!.onclick = () => send({ type: 'arenaRestart' });
   root.querySelector<HTMLButtonElement>('[data-act="new"]')!.onclick = () => send({ type: 'arenaRestart', seed: Date.now() });
-  const [fishInput, predInput] = root.querySelectorAll<HTMLInputElement>('input');
-  fishInput.onchange = predInput.onchange = () => send({
+  const [fishInput, shallowInput, deepInput] = root.querySelectorAll<HTMLInputElement>('input');
+  const predators = (input: HTMLInputElement) => Math.max(0, Math.round(input.valueAsNumber) || 0);
+  fishInput.onchange = shallowInput.onchange = deepInput.onchange = () => send({
     type: 'arenaCount',
     count: Math.max(1, Math.round(fishInput.valueAsNumber) || 1),
-    predators: Math.max(0, Math.round(predInput.valueAsNumber) || 0),
+    shallow: predators(shallowInput),
+    deep: predators(deepInput),
   });
   const speedButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-speed]')];
   speedButtons.forEach((b, i) => (b.onclick = () => send({ type: 'arenaSpeed', speed: SPEEDS[i] })));

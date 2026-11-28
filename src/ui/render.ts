@@ -71,7 +71,7 @@ export function drawAquarium(ctx: CanvasRenderingContext2D, scene: Snapshot, vie
   drawParticles(ctx, scene);
   for (const b of scene.food.bodies) drawBody(ctx, b);
   for (const f of scene.fish) drawFish(ctx, f, t);
-  for (const p of scene.predators) drawPredator(ctx, p, t);
+  for (const p of scene.predators) (p.kind === 'deep' ? drawDeepPredator : drawPredator)(ctx, p, t);
   if (scene.selected) drawSelection(ctx, scene, scene.selected);
 
   ctx.restore();
@@ -396,11 +396,14 @@ function drawFish(ctx: CanvasRenderingContext2D, f: FishView, t: Time): void {
   ctx.restore();
 }
 
+/** Drawn half-length and half-height of a predator; the height is on the fish scale, so a fish that looks taller is too tall to swallow. */
+function predatorShape(p: PredatorSnap): { hl: number; hh: number } {
+  return { hl: p.size * 1.5, hh: p.size * CONFIG.PRED_DEPTH * FISH_DRAW_SCALE * FISH_HL };
+}
+
 function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): void {
-  const hl = p.size * 1.5;
-  // Same drawn height per unit as a fish, so a fish that looks taller is too tall to swallow.
-  const hh = p.size * CONFIG.PRED_DEPTH * FISH_DRAW_SCALE * FISH_HL;
-  const wiggle = Math.sin(t * (p.state === 'chase' ? 14 : 5)) * 0.2;
+  const { hl, hh } = predatorShape(p);
+  const wiggle = Math.sin(t * (p.state === 'strike' ? 14 : 5)) * 0.2;
 
   ctx.save();
   enterFrame(ctx, p.x, p.y, p.heading);
@@ -439,7 +442,7 @@ function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): 
   g.addColorStop(1, '#b9c3bd');
   ctx.fillStyle = g;
   ctx.fill();
-  if (p.state === 'chase') {
+  if (p.state === 'strike') {
     ctx.fillStyle = 'rgba(220,40,30,0.4)';
     ctx.fill();
   }
@@ -466,14 +469,127 @@ function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): 
     ctx.fill();
   }
 
-  // Eye: red while chasing.
-  ctx.fillStyle = p.state === 'chase' ? '#ff4a3a' : '#e8c060';
+  // Eye: red while striking.
+  ctx.fillStyle = p.state === 'strike' ? '#ff4a3a' : '#e8c060';
   ctx.beginPath();
   ctx.arc(hl * 0.62, -hh * 0.3, hh * 0.17, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#000';
   ctx.beginPath();
   ctx.arc(hl * 0.65, -hh * 0.3, hh * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/** Deep predator's coat: the sand's own hue and saturation, with gray-brown rock-like spots laid out for a body of half-length and half-height 1. */
+const SAND_HUE = CONFIG.HABITATS.bottom.hue * 360;
+const DEEP_BODY = `hsl(${SAND_HUE}, 35%, 47%)`;
+const DEEP_FIN = `hsl(${SAND_HUE - 4}, 30%, 36%)`;
+const DEEP_SPOT_COLORS = ['#5f5a52', '#7d786e'];
+const DEEP_SPOTS = patternMarks(CONFIG.DEEP_COAT, 1, 1, 1);
+/** The deep predator lies lower than the shallow one. */
+const DEEP_FLAT = 0.8;
+
+/** A deep predator's body: a wide head that tapers to a low tail, the belly flat on the sand. */
+function deepBodyPath(ctx: CanvasRenderingContext2D, hl: number, hh: number): void {
+  ctx.beginPath();
+  ctx.moveTo(hl, -hh * 0.2);
+  ctx.bezierCurveTo(hl * 0.85, -hh * 1.05, hl * 0.1, -hh * 1.1, -hl * 0.3, -hh * 0.5);
+  ctx.quadraticCurveTo(-hl * 0.75, -hh * 0.05, -hl, hh * 0.45);
+  ctx.lineTo(-hl, hh * 0.85);
+  ctx.lineTo(hl * 0.7, hh);
+  ctx.quadraticCurveTo(hl * 1.02, hh * 0.85, hl * 1.04, hh * 0.45);
+  ctx.closePath();
+}
+
+/** The deep predator: flat, wide-headed, with a big mouth, in sand colors with darker spots, lying on the sand. */
+function drawDeepPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): void {
+  const shape = predatorShape(p);
+  const hl = shape.hl, hh = shape.hh * DEEP_FLAT;
+  const wiggle = Math.sin(t * (p.state === 'strike' ? 14 : 2)) * (p.state === 'lurk' ? 0.05 : 0.2);
+
+  ctx.save();
+  // The belly rests on the sand: the drawn body ends where its body radius does.
+  enterFrame(ctx, p.x, p.y + p.size - hh, p.heading);
+
+  // Low tail.
+  ctx.save();
+  ctx.translate(-hl, hh * 0.65);
+  ctx.rotate(wiggle);
+  ctx.fillStyle = DEEP_FIN;
+  ctx.beginPath();
+  ctx.moveTo(3, 0);
+  ctx.lineTo(-p.size * 0.7, -p.size * 0.5);
+  ctx.lineTo(-p.size * 0.5, 0);
+  ctx.lineTo(-p.size * 0.7, p.size * 0.3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Body with spots clipped inside and a darker back.
+  deepBodyPath(ctx, hl, hh);
+  ctx.fillStyle = DEEP_BODY;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  DEEP_SPOTS.forEach((m, i) => {
+    ctx.fillStyle = DEEP_SPOT_COLORS[i % DEEP_SPOT_COLORS.length];
+    ctx.beginPath();
+    ctx.arc(m.x * hl, m.y * hh, m.w * hh, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const g = ctx.createLinearGradient(0, -hh, 0, hh);
+  g.addColorStop(0, 'rgba(0,0,0,0.2)');
+  g.addColorStop(1, 'rgba(255,255,255,0.12)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-hl, -hh * 1.2, hl * 2.1, hh * 2.4);
+  if (p.state === 'strike') {
+    ctx.fillStyle = 'rgba(220,40,30,0.4)';
+    ctx.fillRect(-hl, -hh * 1.2, hl * 2.1, hh * 2.4);
+  }
+  ctx.restore();
+  deepBodyPath(ctx, hl, hh);
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Pectoral fin spread on the sand.
+  ctx.fillStyle = DEEP_FIN;
+  ctx.beginPath();
+  ctx.moveTo(hl * 0.35, hh * 0.55);
+  ctx.quadraticCurveTo(hl * 0.05, hh * 1.15, -hl * 0.25, hh * 0.95);
+  ctx.closePath();
+  ctx.fill();
+
+  // Big mouth: a dark gape with teeth along the upper jaw.
+  ctx.fillStyle = '#2a1c14';
+  ctx.beginPath();
+  ctx.moveTo(hl, -hh * 0.2);
+  ctx.lineTo(hl * 0.55, hh * 0.2);
+  ctx.lineTo(hl * 1.04, hh * 0.45);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ece6d4';
+  for (let i = 0; i < 4; i++) {
+    const k = (i + 0.5) / 4;
+    const x = hl * (1 - 0.45 * k), y = hh * (-0.2 + 0.4 * k);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - hl * 0.03, y + hh * 0.16);
+    ctx.lineTo(x - hl * 0.07, y + hh * 0.04);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Eye on top of the head: red while striking.
+  ctx.fillStyle = p.state === 'strike' ? '#ff4a3a' : '#c8a050';
+  ctx.beginPath();
+  ctx.arc(hl * 0.5, -hh * 0.7, hh * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(hl * 0.52, -hh * 0.7, hh * 0.07, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
