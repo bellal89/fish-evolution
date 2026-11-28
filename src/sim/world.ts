@@ -284,6 +284,8 @@ export class World {
         p.hunger = afterMeal(p.hunger, meal.traits.size);
         this.alarms.push({ x: meal.x, y: meal.y, tick: this.tick });
         this.recordDeath(meal);
+        // Every attack ends as a kill of its target or an escape.
+        if (p.state === 'strike' && meal.id !== p.targetId) this.events.escapes++;
         setState(p, p.kind === 'shallow' ? 'patrol' : 'return');
         p.targetId = null;
       }
@@ -299,13 +301,14 @@ export class World {
 
   /**
    * The fish this predator eats now, if any. A striking shallow predator eats only its target;
-   * a hungry deep one any edible fish at its mouth, which is what an ambush is.
+   * a hungry deep one, lurking or striking, any edible fish at its mouth: that is what an ambush is.
    */
   private meal(p: Predator, eaten: ReadonlySet<Fish>): Fish | undefined {
     const touches = (f: Fish) => !eaten.has(f) && Math.hypot(f.x - p.x, f.y - p.y) < p.size + f.traits.size;
     const near = this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE);
     if (p.kind === 'shallow') return p.state === 'strike' ? near.find(f => f.id === p.targetId && touches(f)) : undefined;
-    return wantsToHunt(p.hunger) ? near.find(f => edible(p, f) && touches(f)) : undefined;
+    const ambush = wantsToHunt(p.hunger) && (p.state === 'lurk' || p.state === 'strike');
+    return ambush ? near.find(f => edible(p, f) && touches(f)) : undefined;
   }
 
   private hatchEggs(): void {

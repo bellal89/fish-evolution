@@ -11,7 +11,7 @@ import {
   type SensingPredator,
 } from '../../src/sim/senses';
 import { SpatialGrid } from '../../src/sim/spatial';
-import { randomTraits, type ColorGenes } from '../../src/sim/traits';
+import { randomTraits, visibility, type ColorGenes } from '../../src/sim/traits';
 
 const W = CONFIG.TANK_W;
 const H = CONFIG.TANK_H;
@@ -125,7 +125,7 @@ test('fish see a lurking deep predator only close up, a moving one at full range
     const pred: SensingPredator = { x: 100 + 20 + d, y: 450, speed, maxSpeed: 4, size: 20, kind: 'deep', state }; // d to its edge
     return run(me, makeCtx([me], [], [pred], sand))[2 * 3 + 2] > 0;
   };
-  const close = CONFIG.MIN_VISIBILITY * 200; // viewRange 200, best camouflage
+  const close = visibility(CONFIG.DEEP_COAT, sand) * 200; // viewRange 200
   expect(seen(close + 10, 'lurk', 0)).toBe(false);
   expect(seen(close + 10, 'strike', CONFIG.DEEP_DASH_SPEED)).toBe(true);
   expect(seen(close + 10, 'return', CONFIG.DEEP_RETURN_SPEED)).toBe(true);

@@ -136,6 +136,30 @@ test('a fed deep predator spares a fish that touches it; a hungry one eats it', 
   expect(hungry.p.hunger).toBe(afterMeal(1, hungry.f.traits.size));
 });
 
+test('a hungry deep predator on the move spares a touching fish', () => {
+  const w = new World(1);
+  const [f] = w.fish;
+  w.fish = [f];
+  const p = only(w, 'deep');
+  Object.assign(p, { hunger: 1, state: 'relocate', memoryX: p.x < 800 ? p.x + 300 : p.x - 300 }); // Far from arrival.
+  Object.assign(f, { x: p.x + 10, y: p.y, speed: 0 });
+  w.step();
+  expect(w.fish).toEqual([f]);
+});
+
+test('a deep strike that eats another fish by touch is an escape of its target', () => {
+  const w = new World(1);
+  const [f, g] = w.fish;
+  w.fish = [f, g];
+  const p = only(w, 'deep');
+  Object.assign(p, { x: 800, y: 300, heading: 0, hunger: 1, state: 'strike', targetId: g.id });
+  Object.assign(f, { x: 805, y: 300 });
+  Object.assign(g, { x: 950, y: 300 });
+  w.step();
+  expect(w.fish).toEqual([g]);
+  expect([w.events.attacks, w.events.escapes, p.targetId]).toEqual([0, 1, null]);
+});
+
 test.each(['shallow', 'deep'] as const)('a %s strike whose target died of other causes is an escape', (kind) => {
   const w = new World(1);
   const [f, g] = w.fish;

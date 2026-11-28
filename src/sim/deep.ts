@@ -75,10 +75,11 @@ export class DeepAmbusher implements PredatorController {
     return { turn: steerTo(p, t.x, t.y), thrust: 1 };
   }
 
-  /** Swims down to the bottom, then lurks. */
+  /** Swims down to the bottom, then lurks afresh: a memory never outlives its lurk. */
   private goDown(p: Predator): PredatorAction {
     if (p.y < bottom(p)) return { turn: steerTo(p, p.x, bottom(p)), thrust: 1 };
     setState(p, 'lurk');
+    p.memoryX = null;
     return this.lie(p);
   }
 
@@ -86,7 +87,6 @@ export class DeepAmbusher implements PredatorController {
   private relocate(p: Predator): PredatorAction {
     const x = p.memoryX!;
     if (Math.abs(x - p.x) >= p.size) return { turn: steerTo(p, x, bottom(p)), thrust: 1 };
-    p.memoryX = null;
     setState(p, 'return');
     return this.goDown(p);
   }

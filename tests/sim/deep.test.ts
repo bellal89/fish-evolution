@@ -78,6 +78,19 @@ test('a strike gives up after DEEP_STRIKE_TICKS', () => {
   expect([p.state, p.targetId]).toEqual(['return', null]);
 });
 
+test('back on the bottom after a strike it forgets the movement it felt before', () => {
+  const p = lurker(300, 1);
+  p.memoryX = 650;
+  const v = view([movingFish(1, 360, BOTTOM - 60, 4)]);
+  const ctl = new DeepAmbusher(), r = new Rng(1);
+  for (let i = 0; i < 2000; i++) {
+    stepPredator(p, ctl.decide(p, v, r), W, H);
+    if (p.state === 'return') break;
+  }
+  for (let i = 0; i < 2000 && p.state === 'return'; i++) stepPredator(p, ctl.decide(p, v, r), W, H);
+  expect([p.state, p.memoryX]).toEqual(['lurk', null]);
+});
+
 test('a hungry deep predator that waited too long relocates toward the movement it felt', () => {
   const p = lurker(300, 1);
   const ctl = new DeepAmbusher(), r = new Rng(1);
