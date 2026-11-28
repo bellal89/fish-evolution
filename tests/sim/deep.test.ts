@@ -21,6 +21,7 @@ const bg = makeBackground([]);
 function movingFish(id: number, x: number, y: number, speed: number): Fish {
   const traits = randomTraits(new Rng(id));
   traits.size = CONFIG.TRAIT_RANGES.size[1];
+  traits.depth = CONFIG.TRAIT_RANGES.depth[0]; // Low enough for either mouth.
   const f = createFish(id, x, y, 'M', traits, genome, 50, null);
   f.speed = speed;
   return f;
@@ -39,6 +40,14 @@ function lurker(x: number, hunger: number): Predator {
 }
 
 test('the deep predator does not feel a still fish', () => expect(feelRange(0, 0)).toBe(0));
+
+test('it does not strike a fast fish too deep even for its mouth', () => {
+  const p = lurker(300, 1);
+  const tall = movingFish(1, 360, BOTTOM - 60, 4);
+  tall.traits.depth = CONFIG.TRAIT_RANGES.depth[1];
+  new DeepAmbusher().decide(p, view([tall]), new Rng(1));
+  expect([p.state, p.targetId]).toEqual(['lurk', null]);
+});
 
 test('it feels a fast fish far and less in the bubbles', () => {
   expect(feelRange(4, 0)).toBe(CONFIG.DEEP_SENSE_RADIUS);

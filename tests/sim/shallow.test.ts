@@ -26,6 +26,7 @@ function conspicuousFish(id: number, x: number, y: number): Fish {
   traits.colorM = color;
   traits.colorF = color;
   traits.size = CONFIG.TRAIT_RANGES.size[1];
+  traits.depth = CONFIG.TRAIT_RANGES.depth[0]; // Low enough for either mouth.
   return createFish(id, x, y, 'M', traits, genome, 50, null);
 }
 
@@ -158,6 +159,14 @@ test('it picks the odd fish out of a group over a nearer schooled one', () => {
   const odd = conspicuousFish(1, FISH_X + 40, Y + 10);
   new ShallowHunter().decide(p, view([odd, ...school]), new Rng(1));
   expect(p.targetId).toBe(1);
+});
+
+test('it does not pick a fish too deep to swallow', () => {
+  const p = hunter(150, 1);
+  const tall = conspicuousFish(1, FISH_X, Y);
+  tall.traits.depth = CONFIG.TRAIT_RANGES.depth[1];
+  new ShallowHunter().decide(p, view([tall]), new Rng(1));
+  expect([p.state, p.targetId]).toEqual(['patrol', null]);
 });
 
 test('it ignores fish outside its view cone', () => {
