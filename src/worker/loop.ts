@@ -4,7 +4,7 @@ import { CONFIG } from '../sim/config';
 import { leaderRows, makeSnapshot } from '../sim/snapshot';
 import { Stats, type StatPoint } from '../sim/stats';
 import { World, type WorldSave } from '../sim/world';
-import { Arena, type ArenaPick } from './arena';
+import { Arena, type ArenaCounts, type ArenaPick } from './arena';
 
 const TICK_MS = 1000 / CONFIG.TICKS_PER_SEC;
 
@@ -22,6 +22,8 @@ export class SimLoop {
   private lastPost = -Infinity;
   /** While the arena is open, the main world does not step. */
   private arena: Arena | null = null;
+  /** The arena keeps these counts after it closes, as the arena bar does. */
+  private readonly arenaCounts: ArenaCounts = { count: CONFIG.ARENA_FISH, predators: CONFIG.ARENA_PREDATORS };
 
   /** Starts a new world from a seed, or continues a saved one. */
   constructor(
@@ -65,7 +67,7 @@ export class SimLoop {
         break;
       case 'arenaOpen': {
         const right: BrainChoice = this.world.lineage.leader() ? { kind: 'leader' } : { kind: 'random' };
-        this.arena = new Arena(msg.seed, [this.pick({ kind: 'random' }), this.pick(right)]);
+        this.arena = new Arena(msg.seed, [this.pick({ kind: 'random' }), this.pick(right)], this.arenaCounts);
         this.debt = 0;
         this.lastPost = -Infinity;
         break;
@@ -79,8 +81,8 @@ export class SimLoop {
       case 'arenaRestart': this.arena!.restart(msg.seed); break;
       case 'arenaSpeed': this.arena!.speed = msg.speed; break;
       case 'arenaCount':
-        this.arena!.count = msg.count;
-        this.arena!.predators = msg.predators;
+        this.arenaCounts.count = msg.count;
+        this.arenaCounts.predators = msg.predators;
         this.arena!.restart();
         break;
       case 'arenaSelect': this.arena!.select(msg.side, msg.id); break;
