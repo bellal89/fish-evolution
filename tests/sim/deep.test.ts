@@ -30,7 +30,7 @@ function movingFish(id: number, x: number, y: number, speed: number): Fish {
 function view(fish: Fish[]): PredatorView {
   const grid = new SpatialGrid<Fish>(100, W, H);
   for (const f of fish) grid.insert(f);
-  return { fish: grid, eggs: [], bg, tick: 0 };
+  return { fish: grid, eggs: [], bg };
 }
 
 function lurker(x: number, hunger: number): Predator {

@@ -1,7 +1,7 @@
 import { CONFIG } from './config';
 import type { Fish } from './fish';
 import { colorOddity, confused, targetScore, wantsToHunt } from './hunt';
-import { lightAt, lightCenter } from './light';
+import { lightAt } from './light';
 import {
   edible, fishNear, inViewCone, setState, steerTo, steerToEgg,
   type Predator, type PredatorAction, type PredatorController, type PredatorView,
@@ -56,14 +56,14 @@ export class ShallowHunter implements PredatorController {
     return this.patrol(p, view, rng);
   }
 
-  /** Random wander, softly drawn toward the light spot and the upper water; eggs at the mouth first. */
+  /** Random wander, softly drawn up from deep water; eggs at the mouth first. */
   private patrol(p: Predator, view: PredatorView, rng: Rng): PredatorAction {
     const egg = steerToEgg(p, view.eggs);
     if (egg !== null) return { turn: egg, thrust: 1 };
     let turn = rng.range(-1, 1) * CONFIG.PRED_WANDER_TURN;
-    const cx = lightCenter(view.tick);
-    if (Math.abs(p.x - cx) > CONFIG.LIGHT_SPOT_WIDTH || p.y > 0.6 * WATER_H) {
-      turn += CONFIG.PRED_WANDER_TURN * steerTo(p, cx, 0.3 * WATER_H);
+    if (p.y > 0.6 * WATER_H) {
+      // Rise in the direction it already swims.
+      turn += CONFIG.PRED_WANDER_TURN * steerTo(p, p.x + Math.cos(p.heading) * 100, 0.3 * WATER_H);
     }
     return { turn, thrust: 1 };
   }
@@ -76,7 +76,7 @@ export class ShallowHunter implements PredatorController {
   /** In the view cone and within the range its color and the light allow. */
   private spotted(p: Predator, f: Fish, view: PredatorView): boolean {
     const vis = visibility(expressedColor(f.traits, f.sex), view.bg(f.x, f.y));
-    const light = CONFIG.LIGHT_VIS_MIN + (1 - CONFIG.LIGHT_VIS_MIN) * lightAt(f.x, f.y, view.tick);
+    const light = CONFIG.LIGHT_VIS_MIN + (1 - CONFIG.LIGHT_VIS_MIN) * lightAt(f.y);
     return Math.hypot(f.x - p.x, f.y - p.y) <= CONFIG.PRED_VIEW_RANGE * vis * light && inViewCone(p, f.x, f.y);
   }
 
