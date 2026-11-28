@@ -76,8 +76,8 @@ test('shade shrinks the spotting range', () => {
   const lit = hunter(280, 1);
   new ShallowHunter().decide(lit, view([f]), new Rng(1));
   expect(lit.state).toBe('stalk');
-  const deepFish = conspicuousFish(1, FISH_X, WATER_H - 30);
-  const shaded = createPredator('shallow', FISH_X - 280, WATER_H - 30, 0);
+  const deepFish = conspicuousFish(1, FISH_X, WATER_H - 100);
+  const shaded = createPredator('shallow', FISH_X - 280, WATER_H - 100, 0);
   shaded.hunger = 1;
   new ShallowHunter().decide(shaded, view([deepFish]), new Rng(1));
   expect(shaded.state).toBe('patrol');
@@ -89,7 +89,7 @@ test('it loses a stalked fish it can no longer see and does not count an attack'
   const ctl = new ShallowHunter(), r = new Rng(1);
   ctl.decide(p, view([f]), r);
   expect(p.state).toBe('stalk');
-  f.y = WATER_H - 30; // The fish dived into the dark.
+  f.y = WATER_H - 100; // The fish dived into the dark.
   p.y = f.y; // The predator follows it down, still 280 px away.
   ctl.decide(p, view([f]), r);
   expect([p.state, p.targetId]).toEqual(['patrol', null]);
@@ -185,14 +185,10 @@ test('patrol drifts up from deep water', () => {
   const meanTurn = (y: number) => {
     const p = createPredator('shallow', W / 2, y, 0);
     const ctl = new ShallowHunter(), r = new Rng(1);
-    let sum = 0, abs = 0;
-    for (let i = 0; i < 200; i++) {
-      const t = ctl.decide(p, view([]), r).turn;
-      sum += t;
-      abs += Math.abs(t);
-    }
-    return { mean: sum / 200, abs: abs / 200 };
+    let sum = 0;
+    for (let i = 0; i < 200; i++) sum += ctl.decide(p, view([]), r).turn;
+    return sum / 200;
   };
-  expect(meanTurn(WATER_H - 100).mean).toBeLessThan(-0.05);
-  expect(meanTurn(0.2 * WATER_H).abs).toBeLessThanOrEqual(CONFIG.PRED_WANDER_TURN);
+  expect(meanTurn(WATER_H - 100)).toBeLessThan(-0.05);
+  expect(Math.abs(meanTurn(0.2 * WATER_H))).toBeLessThan(0.05);
 });

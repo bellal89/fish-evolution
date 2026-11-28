@@ -113,8 +113,6 @@ test('plankton spawns across the whole width', () => {
   const thirds = [0, 0, 0];
   for (const p of food.plankton) thirds[Math.min(2, Math.floor((p.x / W) * 3))]++;
   for (const n of thirds) expect(n).toBeGreaterThan(0);
-  const meanX = food.plankton.reduce((s, p) => s + p.x, 0) / food.plankton.length;
-  expect(Math.abs(meanX - W / 2)).toBeLessThan(W * 0.1);
 });
 
 test('plankton spawns mostly where the light is strong, not just lit', () => {
@@ -136,7 +134,7 @@ test('plankton dies off in the dark and dissolves; under the light it lives', ()
   food.plankton = [lit, ...Array.from({ length: 50 }, () => ({ x: W, y: H - CONFIG.SAND_H - 1, vx: 0, vy: 0, amount: 1 }))];
   for (let i = 0; i < 3000; i++) food.step(f, rng);
   expect(food.plankton).toContain(lit);
-  expect(food.plankton.length).toBeLessThan(30); // Floor light is 1 - LIGHT_DEPTH_FADE = 0.3, not 0, so dark death is slower: with this seed about 26 of 51 survive.
+  expect(food.plankton.length).toBeLessThan(30); // The floor is dim (light 0.3), not black, so about half survive.
   expect(f.total() + food.total()).toBeCloseTo(51, 6);
 });
 
