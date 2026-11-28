@@ -46,7 +46,7 @@ test('births happen in a normal run', () => {
 }, 60_000);
 
 /** One loud fish on top of the only predator and one bystander behind it; no other fish. */
-function encounter(satiety: number, depth: number = CONFIG.TRAIT_RANGES.depth[0]) {
+function encounter(satiety: number, depth = CONFIG.TRAIT_RANGES.depth[0]) {
   const w = new World(1);
   const [f, g] = w.fish;
   const [p] = w.predators;

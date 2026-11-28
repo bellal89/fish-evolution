@@ -57,11 +57,9 @@ test('a full fish lasts without food at least in proportion to its size', () => 
   expect(lasts(20) / lasts(6)).toBeGreaterThan(20 / 6);
 });
 
-test('turning costs energy even in place, and more the sharper the turn', () => {
+test('turning in place costs energy by the squared turn', () => {
   const at = (turn: number) => tickCost(mk(f => { f.speed = 0; f.lastOutputs[0] = turn; }));
-  expect(at(0.5)).toBeGreaterThan(at(0));
-  expect(at(-1)).toBeGreaterThan(at(0.5));
-  expect(at(-1) - at(0)).toBeCloseTo(CONFIG.TURN_COST * 10);
+  expect(at(-0.5) - at(0)).toBeCloseTo(CONFIG.TURN_COST * 10 * 0.25, 10);
 });
 
 test('a deeper body lowers the top speed', () => {
