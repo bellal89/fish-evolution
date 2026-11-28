@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { arenaTraits, randomBrain } from '../../src/sim/arena';
 import { CONFIG } from '../../src/sim/config';
 import { maxEnergy } from '../../src/sim/fish';
 import { afterMeal } from '../../src/sim/hunt';
@@ -116,6 +117,26 @@ test('the main tank has one predator of each kind', () => {
   const deep = w.predators[1];
   expect([deep.state, deep.y]).toEqual(['lurk', CONFIG.TANK_H - CONFIG.SAND_H - deep.size]);
   expect(w.predators.every(p => p.hunger === CONFIG.HUNT_HUNGER)).toBe(true);
+});
+
+/** One arena side with 5 fish and these predators. */
+function arenaWorld(shallow: number, deep: number): World {
+  const b = randomBrain(1, 0);
+  return new World(1, { genome: b.genome, traits: arenaTraits(b.traits), count: 5, shallow, deep });
+}
+
+test('an arena side has the given predators; the deep ones lie on the bottom', () => {
+  const w = arenaWorld(2, 1);
+  expect(w.predators.map(p => p.kind)).toEqual(['shallow', 'shallow', 'deep']);
+  const deep = w.predators[2];
+  expect([deep.state, deep.y]).toEqual(['lurk', CONFIG.TANK_H - CONFIG.SAND_H - deep.size]);
+});
+
+test('an arena side without predators runs', () => {
+  const w = arenaWorld(0, 0);
+  for (let i = 0; i < 100; i++) w.step();
+  expect(w.tick).toBe(100);
+  expect(w.predators).toEqual([]);
 });
 
 test('a fed deep predator spares a fish that touches it; a hungry one eats it', () => {

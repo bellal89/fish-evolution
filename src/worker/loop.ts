@@ -23,7 +23,7 @@ export class SimLoop {
   /** While the arena is open, the main world does not step. */
   private arena: Arena | null = null;
   /** The arena keeps these counts after it closes, as the arena bar does. */
-  private readonly arenaCounts: ArenaCounts = { count: CONFIG.ARENA_FISH, predators: CONFIG.ARENA_PREDATORS };
+  private readonly arenaCounts: ArenaCounts = { count: CONFIG.ARENA_FISH, shallow: CONFIG.ARENA_SHALLOW, deep: CONFIG.ARENA_DEEP };
 
   /** Starts a new world from a seed, or continues a saved one. */
   constructor(
@@ -82,7 +82,8 @@ export class SimLoop {
       case 'arenaSpeed': this.arena!.speed = msg.speed; break;
       case 'arenaCount':
         this.arenaCounts.count = msg.count;
-        this.arenaCounts.predators = msg.predators;
+        this.arenaCounts.shallow = msg.shallow;
+        this.arenaCounts.deep = msg.deep;
         this.arena!.restart();
         break;
       case 'arenaSelect': this.arena!.select(msg.side, msg.id); break;

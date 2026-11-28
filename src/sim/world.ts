@@ -94,9 +94,9 @@ export class World {
 
   /**
    * Creates a new world from a seed, or continues a saved one.
-   * With `arena`, it is one side of the arena: `count` fish with that brain and the arena body, and `predators` predators.
+   * With `arena`, it is one side of the arena: `count` fish with that brain and the arena body, `shallow` shallow and `deep` deep predators.
    */
-  constructor(from: number | WorldSave, arena?: Brain & { count: number; predators: number }) {
+  constructor(from: number | WorldSave, arena?: Brain & { count: number; shallow: number; deep: number }) {
     this.arena = arena !== undefined;
     if (typeof from === 'number') {
       const { TANK_W: w, TANK_H: h } = CONFIG;
@@ -117,7 +117,7 @@ export class World {
         this.fish.push(f);
         this.lineage.born(f.id, null, genome, traits);
       }
-      for (let i = 0; i < (arena ? arena.predators : 1); i++) {
+      for (let i = 0; i < (arena ? arena.shallow : 1); i++) {
         this.predators.push(createPredator(
           'shallow',
           this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE),
@@ -126,7 +126,7 @@ export class World {
         ));
       }
       // The deep predator lies on the bottom, level.
-      if (!arena) {
+      for (let i = 0; i < (arena ? arena.deep : 1); i++) {
         const x = this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE);
         this.predators.push(createPredator('deep', x, waterH - CONFIG.PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
       }

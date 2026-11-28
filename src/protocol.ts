@@ -125,8 +125,8 @@ export type ToWorker =
   /** With a seed, a new start; without, the same start again. */
   | { type: 'arenaRestart'; seed?: number }
   | { type: 'arenaSpeed'; speed: ArenaSpeed }
-  /** Set the fish and predators per side and restart both sides with the same start. */
-  | { type: 'arenaCount'; count: number; predators: number }
+  /** Set the fish and the predators of each kind per side and restart both sides with the same start. */
+  | { type: 'arenaCount'; count: number; shallow: number; deep: number }
   | { type: 'arenaSelect'; side: Side; id: number | null }
   /** Send the main world as a file. */
   | { type: 'export' }

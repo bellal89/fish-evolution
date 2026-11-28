@@ -6,7 +6,7 @@ import { Arena, type ArenaPick } from '../../src/worker/arena';
 
 const leaderPick: ArenaPick = { choice: { kind: 'leader' }, brain: randomBrain(77, 0) };
 const randomPick: ArenaPick = { choice: { kind: 'random' }, brain: null };
-const counts = { count: CONFIG.ARENA_FISH, predators: CONFIG.ARENA_PREDATORS };
+const counts = { count: CONFIG.ARENA_FISH, shallow: CONFIG.ARENA_SHALLOW, deep: CONFIG.ARENA_DEEP };
 const fishAt = (w: World) => w.fish.map(f => [f.x, f.y, f.heading]);
 const kill = (w: World) => { for (const f of w.fish) f.age = f.traits.lifespanTicks; };
 
@@ -80,4 +80,9 @@ test('the view shows the food eaten by each side', () => {
   const a = new Arena(3, [randomPick, leaderPick], counts);
   a.worlds[1].events.foodEaten = 7;
   expect(a.view().sides[1].foodEaten).toBe(7);
+});
+
+test('each side has the given predators of each kind', () => {
+  const a = new Arena(3, [randomPick, leaderPick], { count: 5, shallow: 2, deep: 1 });
+  for (const w of a.worlds) expect(w.predators.map(p => p.kind)).toEqual(['shallow', 'shallow', 'deep']);
 });

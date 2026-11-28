@@ -179,14 +179,14 @@ test('arenaCount restarts both sides with the given fish and predators; they sta
     for (const { scene } of a.sides) {
       expect(scene.tick).toBe(0);
       expect(scene.fish).toHaveLength(3);
-      expect(scene.predators).toHaveLength(2);
+      expect(scene.predators.map(p => p.kind)).toEqual(['shallow', 'shallow', 'deep']);
     }
   };
   loop.handle({ type: 'arenaOpen', seed: 5 });
   loop.handle({ type: 'arenaSpeed', speed: 10 });
   loop.frame(0);
   loop.frame(100);
-  loop.handle({ type: 'arenaCount', count: 3, predators: 2 });
+  loop.handle({ type: 'arenaCount', count: 3, shallow: 2, deep: 1 });
   loop.handle({ type: 'arenaSpeed', speed: 0 });
   expectCounts();
   loop.handle({ type: 'arenaClose' });
