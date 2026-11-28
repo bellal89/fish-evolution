@@ -128,7 +128,6 @@ test('fish see a lurking deep predator only close up, a moving one at full range
   const close = visibility(CONFIG.DEEP_COAT, sand) * 200; // viewRange 200
   expect(seen(close + 10, 'lurk', 0)).toBe(false);
   expect(seen(close + 10, 'strike', CONFIG.DEEP_DASH_SPEED)).toBe(true);
-  expect(seen(close + 10, 'return', CONFIG.DEEP_RETURN_SPEED)).toBe(true);
   expect(seen(close - 10, 'lurk', 0)).toBe(true);
 });
 

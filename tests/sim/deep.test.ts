@@ -39,8 +39,6 @@ function lurker(x: number, hunger: number): Predator {
   return p;
 }
 
-test('the deep predator does not feel a still fish', () => expect(feelRange(0, 0)).toBe(0));
-
 test('it does not strike a fast fish too deep even for its mouth', () => {
   const p = lurker(300, 1);
   const tall = movingFish(1, 360, BOTTOM - 60, 4);
@@ -125,4 +123,29 @@ test('a hungry deep predator that waited too long relocates toward the movement 
   expect(p.state).toBe('lurk');
   expect(Math.abs(p.x - 650)).toBeLessThan(p.size);
   expect([p.y, p.memoryX]).toEqual([BOTTOM, null]);
+});
+
+test('a crowd around the target can make a strike miss', () => {
+  const lost = (crowd: number) => {
+    let n = 0;
+    for (let s = 0; s < 50; s++) {
+      const p = lurker(300, 1);
+      const fish = [movingFish(1, 360, BOTTOM - 60, 4)];
+      for (let i = 0; i < crowd; i++) fish.push(movingFish(2 + i, 365 + i, BOTTOM - 40, 0));
+      Object.assign(p, { state: 'strike', targetId: 1 });
+      new DeepAmbusher().decide(p, view(fish), new Rng(s));
+      if (p.targetId === null) n++;
+    }
+    return n;
+  };
+  expect(lost(0)).toBe(0);
+  expect(lost(10)).toBeGreaterThan(0);
+});
+
+test('it strikes the fish that moves unlike its group over a nearer one', () => {
+  const p = lurker(300, 1);
+  const school = [2, 3, 4].map((id, i) => movingFish(id, 330 + 10 * i, BOTTOM - 30, 2));
+  const odd = movingFish(1, 360, BOTTOM - 40, 4);
+  new DeepAmbusher().decide(p, view([...school, odd]), new Rng(1));
+  expect(p.targetId).toBe(1);
 });

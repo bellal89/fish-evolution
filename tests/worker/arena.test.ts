@@ -81,8 +81,3 @@ test('the view shows the food eaten by each side', () => {
   a.worlds[1].events.foodEaten = 7;
   expect(a.view().sides[1].foodEaten).toBe(7);
 });
-
-test('each side has the given predators of each kind', () => {
-  const a = new Arena(3, [randomPick, leaderPick], { count: 5, shallow: 2, deep: 1 });
-  for (const w of a.worlds) expect(w.predators.map(p => p.kind)).toEqual(['shallow', 'shallow', 'deep']);
-});

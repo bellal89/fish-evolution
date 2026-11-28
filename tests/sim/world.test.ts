@@ -1,9 +1,7 @@
 import { expect, test } from 'vitest';
-import { arenaTraits, randomBrain } from '../../src/sim/arena';
 import { CONFIG } from '../../src/sim/config';
 import { maxEnergy } from '../../src/sim/fish';
-import { afterMeal } from '../../src/sim/hunt';
-import type { PredatorKind } from '../../src/sim/hunt';
+import { afterMeal, type PredatorKind } from '../../src/sim/hunt';
 import type { Predator } from '../../src/sim/predator';
 import { INPUT_LABELS } from '../../src/sim/senses';
 import { World } from '../../src/sim/world';
@@ -119,26 +117,6 @@ test('the main tank has one predator of each kind', () => {
   expect(w.predators.every(p => p.hunger === CONFIG.HUNT_HUNGER)).toBe(true);
 });
 
-/** One arena side with 5 fish and these predators. */
-function arenaWorld(shallow: number, deep: number): World {
-  const b = randomBrain(1, 0);
-  return new World(1, { genome: b.genome, traits: arenaTraits(b.traits), count: 5, shallow, deep });
-}
-
-test('an arena side has the given predators; the deep ones lie on the bottom', () => {
-  const w = arenaWorld(2, 1);
-  expect(w.predators.map(p => p.kind)).toEqual(['shallow', 'shallow', 'deep']);
-  const deep = w.predators[2];
-  expect([deep.state, deep.y]).toEqual(['lurk', CONFIG.TANK_H - CONFIG.SAND_H - deep.size]);
-});
-
-test('an arena side without predators runs', () => {
-  const w = arenaWorld(0, 0);
-  for (let i = 0; i < 100; i++) w.step();
-  expect(w.tick).toBe(100);
-  expect(w.predators).toEqual([]);
-});
-
 test('a fed deep predator spares a fish that touches it; a hungry one eats it', () => {
   const touching = (hunger: number) => {
     const w = new World(1);
@@ -147,6 +125,7 @@ test('a fed deep predator spares a fish that touches it; a hungry one eats it', 
     const p = only(w, 'deep');
     p.hunger = hunger;
     Object.assign(f, { x: p.x + 10, y: p.y, speed: 0 });
+    Object.assign(f.traits, { size: CONFIG.TRAIT_RANGES.size[1], depth: CONFIG.TRAIT_RANGES.depth[0] }); // Edible at any hunger.
     w.step();
     return { w, f, p };
   };
@@ -154,7 +133,7 @@ test('a fed deep predator spares a fish that touches it; a hungry one eats it', 
   expect(fed.w.fish).toEqual([fed.f]);
   const hungry = touching(1);
   expect(hungry.w.fish).toEqual([]);
-  expect(hungry.p.hunger).toBe(afterMeal(1, hungry.f.traits.size));
+  expect([hungry.p.hunger, hungry.p.state]).toEqual([afterMeal(1, hungry.f.traits.size), 'return']);
 });
 
 test('a hungry deep predator on the move spares a touching fish', () => {

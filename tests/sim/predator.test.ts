@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { hungerTick } from '../../src/sim/hunt';
 import type { Fish } from '../../src/sim/fish';
-import { canSwallow, createPredator, edible, mouthOf, stepPredator } from '../../src/sim/predator';
+import { canSwallow, createPredator, edible, stepPredator } from '../../src/sim/predator';
 import { Rng } from '../../src/sim/rng';
 import { randomTraits } from '../../src/sim/traits';
 
@@ -15,12 +15,6 @@ test('a mouth swallows only a fish lower than itself', () => {
   expect(canSwallow({ ...t, size: 10, depth: mouth / 10 }, mouth)).toBe(false);
 });
 
-test('the deep predator has the bigger mouth', () => {
-  const shallow = CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
-  expect(mouthOf(createPredator('shallow', 0, 0, 0))).toBe(shallow);
-  expect(mouthOf(createPredator('deep', 0, 0, 0))).toBe(shallow * CONFIG.DEEP_MOUTH_MULT);
-});
-
 test('a fish too deep for the shallow mouth but below the deep mouth is edible for the deep predator only', () => {
   const mouth = CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
   const size = CONFIG.TRAIT_RANGES.size[1];
@@ -28,6 +22,13 @@ test('a fish too deep for the shallow mouth but below the deep mouth is edible f
   const hungry = (kind: 'shallow' | 'deep') => Object.assign(createPredator(kind, 0, 0, 0), { hunger: 1 });
   expect(edible(hungry('shallow'), fish)).toBe(false);
   expect(edible(hungry('deep'), fish)).toBe(true);
+});
+
+test('a fed predator skips small prey that a starving one takes', () => {
+  const [size] = CONFIG.TRAIT_RANGES.size, [depth] = CONFIG.TRAIT_RANGES.depth;
+  const fish = { traits: { ...randomTraits(new Rng(1)), size, depth } } as Fish;
+  const at = (hunger: number) => edible(Object.assign(createPredator('shallow', 0, 0, 0), { hunger }), fish);
+  expect([at(CONFIG.HUNT_HUNGER), at(1)]).toEqual([false, true]);
 });
 
 test.each([

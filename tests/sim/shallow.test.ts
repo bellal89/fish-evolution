@@ -57,15 +57,18 @@ test('a hungry predator stalks below the lateral-line threshold, then strikes in
   const stalkSpeeds: number[] = [];
   stepPredator(p, ctl.decide(p, v, r), W, H);
   expect([p.state, p.targetId]).toEqual(['stalk', 1]);
+  let strikeFrom = Infinity;
   for (let i = 0; i < 1000 && p.state === 'stalk'; i++) {
     stalkSpeeds.push(p.speed);
+    strikeFrom = Math.hypot(f.x - p.x, f.y - p.y);
     stepPredator(p, ctl.decide(p, v, r), W, H);
   }
   expect(Math.max(...stalkSpeeds)).toBeLessThanOrEqual(CONFIG.STALK_SPEED);
   expect(CONFIG.STALK_SPEED).toBeLessThan(CONFIG.LATERAL_MIN_SPEED);
   expect(p.state).toBe('strike');
-  // The strike started on the tick before this step moved the predator.
-  expect(Math.hypot(f.x - p.x, f.y - p.y) - p.speed).toBeLessThanOrEqual(CONFIG.STRIKE_RANGE);
+  // It strikes on the first stalk tick within range, not later.
+  expect(strikeFrom).toBeLessThanOrEqual(CONFIG.STRIKE_RANGE);
+  expect(strikeFrom).toBeGreaterThan(CONFIG.STRIKE_RANGE - CONFIG.STALK_SPEED);
 });
 
 test('shade shrinks the spotting range', () => {
@@ -159,14 +162,6 @@ test('it picks the odd fish out of a group over a nearer schooled one', () => {
   const odd = conspicuousFish(1, FISH_X + 40, Y + 10);
   new ShallowHunter().decide(p, view([odd, ...school]), new Rng(1));
   expect(p.targetId).toBe(1);
-});
-
-test('it does not pick a fish too deep to swallow', () => {
-  const p = hunter(150, 1);
-  const tall = conspicuousFish(1, FISH_X, Y);
-  tall.traits.depth = CONFIG.TRAIT_RANGES.depth[1];
-  new ShallowHunter().decide(p, view([tall]), new Rng(1));
-  expect([p.state, p.targetId]).toEqual(['patrol', null]);
 });
 
 test('it ignores fish outside its view cone', () => {

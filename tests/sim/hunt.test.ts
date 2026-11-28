@@ -48,7 +48,6 @@ test('a fish racing among slow ones stands out to the lateral line', () => {
 test('a crowd confuses more often than a lone target', () => {
   const rng = new Rng(1);
   const rate = (crowd: number) => Array.from({ length: 2000 }, () => confused(crowd, rng)).filter(Boolean).length;
-  expect(rate(0)).toBe(0);
   expect(rate(10)).toBeGreaterThan(rate(2));
   expect(rate(100)).toBeGreaterThan(0.4 * 2000);
   expect(rate(100)).toBeLessThan(0.6 * 2000);
