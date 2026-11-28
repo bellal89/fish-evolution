@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
-import type { Background } from '../../src/sim/habitat';
-import { makeBackground } from '../../src/sim/habitat';
+import { makeBackground, type Background } from '../../src/sim/habitat';
 import { Rng } from '../../src/sim/rng';
 import {
   INPUT_COUNT,
@@ -107,12 +106,12 @@ test.each([
   }
 });
 
-test('a fish in the bubbles feels a mover weaker', () => {
+test('a fish in the bubbles feels movers weaker', () => {
   const felt = (x: number) => {
     const me = makeFish(x, 300);
-    const pred = { x: x + 60, y: 300, speed: 4, maxSpeed: 4, size: 6 };
-    const bg = makeBackground([]);
-    return run(me, { ...makeCtx([me], [], [pred]), bg })[IN('felt front')];
+    const pred = { x: x + 90, y: 300, speed: 4, maxSpeed: 4, size: 6 };
+    const ctx = makeCtx([me, makeFish(x + 90, 310, { speed: 3 })], [], [pred]);
+    return run(me, { ...ctx, bg: makeBackground([]) })[IN('felt front')];
   };
   expect(felt(800)).toBeGreaterThan(0);
   expect(felt(1500)).toBeCloseTo(felt(800) * (1 - CONFIG.BUBBLE_NOISE));

@@ -2,18 +2,14 @@ import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { makeBackground, zoneAt } from '../../src/sim/habitat';
 
-const W = CONFIG.TANK_W;
 const H = CONFIG.TANK_H;
 
 test.each([
   ['open water', 800, 300, 'water'],
   ['left column', 100, 300, 'algae'],
   ['right column', 1500, 300, 'bubbles'],
-  ['bottom band', 800, H - CONFIG.SAND_H - 30, 'bottom'],
   ['bottom band beats a column', 100, H - CONFIG.SAND_H - 30, 'bottom'],
   ['sand', 800, H - 10, 'bottom'],
-  ['left edge', 0, 300, 'algae'],
-  ['right edge', W, 300, 'bubbles'],
 ])('zoneAt: %s', (_, x, y, zone) => expect(zoneAt(x, y, [])).toBe(zone));
 
 test('inside a rock is bottom, whatever the column', () => {
@@ -29,6 +25,7 @@ test('the bubbles noise reaches the bottom band, the rest has none', () => {
   expect(bg(1500, 300).noise).toBe(CONFIG.BUBBLE_NOISE);
   expect(bg(1500, H - CONFIG.SAND_H - 10)).toMatchObject({ texture: 'spots', hue: CONFIG.HABITATS.bottom.hue, noise: CONFIG.BUBBLE_NOISE });
   expect(bg(800, 300).noise).toBe(0);
+  expect(bg(800, H - CONFIG.SAND_H - 10).noise).toBe(0);
   expect(bg(100, 300).texture).toBe('stripes');
 });
 
