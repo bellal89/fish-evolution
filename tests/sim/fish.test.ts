@@ -3,7 +3,7 @@ import { InnovationTracker, createMinimalGenome, type Genome } from '../../src/n
 import { addNode, mutateGenome } from '../../src/neat/mutate';
 import { CONFIG } from '../../src/sim/config';
 import {
-  advanceAge, applyOutputs, createFish, excrete, isDead, isMature, maxEnergy, payCost, tickCost, updateReady, wasteHarm,
+  advanceAge, applyOutputs, topSpeed, createFish, excrete, isDead, isMature, maxEnergy, payCost, tickCost, updateReady, wasteHarm,
   type Fish,
 } from '../../src/sim/fish';
 import { Rng } from '../../src/sim/rng';
@@ -22,6 +22,8 @@ function mk(over: (f: Fish) => void = () => {}, genome?: Genome): Fish {
   const traits = randomTraits(new Rng(5));
   traits.size = 10;
   traits.maxSpeed = 3;
+  traits.depth = CONFIG.TRAIT_RANGES.depth[0];
+  traits.finLength = 1;
   traits.lifespanTicks = 5000;
   traits.mateThreshold = 60;
   const f = createFish(1, 800, 400, 'F', traits, genome ?? mkGenome().g, 80, null);
@@ -53,6 +55,27 @@ test('a full fish lasts without food at least in proportion to its size', () => 
     return maxEnergy(f.traits) / tickCost(f);
   };
   expect(lasts(20) / lasts(6)).toBeGreaterThan(20 / 6);
+});
+
+test('turning in place costs energy by the squared turn', () => {
+  const at = (turn: number) => tickCost(mk(f => { f.speed = 0; f.lastOutputs[0] = turn; }));
+  expect(at(-0.5) - at(0)).toBeCloseTo(CONFIG.TURN_COST * 10 * 0.25, 10);
+});
+
+test('a deeper body lowers the top speed', () => {
+  const [lo, hi] = CONFIG.TRAIT_RANGES.depth;
+  expect(topSpeed(mk())).toBeCloseTo(3);
+  expect(topSpeed(mk(f => { f.traits.depth = hi; }))).toBeCloseTo(3 * (1 - CONFIG.DEPTH_DRAG));
+  expect(topSpeed(mk(f => { f.traits.depth = (lo + hi) / 2; }))).toBeCloseTo(3 * (1 - CONFIG.DEPTH_DRAG / 2));
+});
+
+test("long fins slow a male, not a female", () => {
+  const male = mk(f => { f.sex = 'M'; });
+  expect(topSpeed(male)).toBeCloseTo(3 * (1 - CONFIG.FIN_DRAG));
+  expect(topSpeed(mk(f => { f.sex = 'M'; f.traits.finLength = 0; }))).toBeCloseTo(3);
+  expect(topSpeed(mk())).toBeCloseTo(3);
+  applyOutputs(male, out(0, 1), W, H);
+  expect(male.speed).toBeCloseTo(topSpeed(male));
 });
 
 test('payCost moves energy into gut, total unchanged', () => {

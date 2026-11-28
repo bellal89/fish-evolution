@@ -112,7 +112,8 @@ export function mountInspector(root: HTMLElement): Inspector {
           s.cell.classList.toggle('expressed', c === shown);
         });
         genes.textContent =
-          `size ${t.size.toFixed(1)} · speed ${t.maxSpeed.toFixed(1)} · view ${Math.round((t.viewAngle * 180) / Math.PI)}° / ${Math.round(t.viewRange)} · ` +
+          `size ${t.size.toFixed(1)} · depth ${t.depth.toFixed(2)} · fins ${t.finLength.toFixed(2)} · ` +
+          `speed ${t.maxSpeed.toFixed(1)} · view ${Math.round((t.viewAngle * 180) / Math.PI)}° / ${Math.round(t.viewRange)} · ` +
           `mate at ${t.mateThreshold.toFixed(0)} · invest ${Math.round(t.investFraction * 100)}% · ` +
           `lifespan ${secs(t.lifespanTicks)} · ` +
           `prefers hue ${Math.round(t.prefHue * 360)}° ${t.prefPattern} · choosiness ${t.choosiness.toFixed(2)}`;

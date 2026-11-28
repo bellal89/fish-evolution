@@ -57,6 +57,8 @@ const ROWS: Row[] = [
   one('Offspring per fish', p => p.avgChildren, '#e0b0ff'),
   one('Size', p => p.avgSize, '#9ad'),
   one('Speed', p => p.avgSpeed, '#fc8'),
+  one('Body depth', p => p.avgDepth, '#9ad', v => v.toFixed(2)),
+  one('Male fin length', p => p.avgFinM, '#6ab0ff', v => v.toFixed(2)),
   one('Hidden neurons', p => p.avgHidden, '#9ad'),
   one('Connections', p => p.avgConns, '#9ad'),
   one('Escapes', p => p.escapeRate, '#f88', pct),

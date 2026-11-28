@@ -89,10 +89,20 @@ test("a male is less attractive the smaller he is; a female's size does not coun
   const t = { ...randomTraits(new Rng(2)), prefHue: 0.3, prefPattern: 'stripes' as const };
   const c: ColorGenes = { hue: 0.3, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0 };
   const [lo, hi] = CONFIG.TRAIT_RANGES.size;
-  const male = (size: number) => ({ ...randomTraits(new Rng(3)), colorM: c, size });
+  const male = (size: number) => ({ ...randomTraits(new Rng(3)), colorM: c, size, finLength: 1 });
   expect(attraction(t, male(hi), 'M')).toBeCloseTo(1);
   expect(attraction(t, male(lo), 'M')).toBeCloseTo(1 - CONFIG.SIZE_APPEAL);
   expect(attraction(t, { ...female(c), size: lo }, 'F')).toBeCloseTo(1);
+});
+
+test("a male is less attractive the shorter his fins; a female's fins do not count", () => {
+  const t = { ...randomTraits(new Rng(2)), prefHue: 0.3, prefPattern: 'stripes' as const };
+  const c: ColorGenes = { hue: 0.3, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0 };
+  const [, hi] = CONFIG.TRAIT_RANGES.size;
+  const male = (finLength: number) => ({ ...randomTraits(new Rng(3)), colorM: c, size: hi, finLength });
+  expect(attraction(t, male(1), 'M')).toBeCloseTo(1);
+  expect(attraction(t, male(0), 'M')).toBeCloseTo(1 - CONFIG.FIN_APPEAL);
+  expect(attraction(t, { ...female(c), finLength: 0 }, 'F')).toBeCloseTo(1);
 });
 
 const match: ColorGenes = { hue: 0.3, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0 };

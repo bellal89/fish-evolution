@@ -46,13 +46,15 @@ test('births happen in a normal run', () => {
 }, 60_000);
 
 /** One loud fish on top of the only predator and one bystander behind it; no other fish. */
-function encounter(satiety: number) {
+function encounter(satiety: number, depth: number = CONFIG.TRAIT_RANGES.depth[0]) {
   const w = new World(1);
   const [f, g] = w.fish;
   const [p] = w.predators;
   w.fish = [f, g];
   f.traits.colorM = { hue: 0, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0.5 };
   f.sex = 'M';
+  f.traits.size = CONFIG.TRAIT_RANGES.size[1];
+  f.traits.depth = depth;
   f.x = p.x + 10; // Far enough ahead that the fish stays in view after it moves.
   f.y = g.y = p.y;
   g.x = p.x - 150;
@@ -76,6 +78,11 @@ test('a hungry predator attacks and eats a touching fish, stops the chase and al
 
 test('a sated predator spares a touching fish', () => {
   const { w, f, g } = encounter(10);
+  expect(w.fish).toEqual([f, g]);
+});
+
+test('a hungry predator spares a fish too deep to swallow', () => {
+  const { w, f, g } = encounter(0, CONFIG.TRAIT_RANGES.depth[1]);
   expect(w.fish).toEqual([f, g]);
 });
 
