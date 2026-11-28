@@ -156,7 +156,7 @@ function drawAlgae(ctx: CanvasRenderingContext2D, x: number, y: number, biomass:
 }
 
 const STALK_COUNT = 40;
-/** Points along a stalk; enough for its waves to look smooth. */
+/** Line segments per stalk; enough for its waves to look smooth. */
 const STALK_SEGMENTS = 18;
 /** Stalk x as a fraction of the zone width, tip y as a fraction of the tank height, wave shape, which of the two greens, and its leaves. */
 const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
@@ -167,7 +167,7 @@ const STALKS = Array.from({ length: STALK_COUNT }, (_, i) => ({
   /** Full waves from the sand to the tip. */
   waves: 1.5 + 1.5 * hash01(i, 4),
   amp: 6 + 6 * hash01(i, 5),
-  /** Leaves as a fraction of the way up and the side they point to. */
+  /** Leaves: how far up the stalk, which side, and how long. */
   leaves: Array.from({ length: 1 + Math.floor(3 * hash01(i, 6)) }, (_, k) => ({
     u: 0.2 + 0.7 * hash01(i * 8 + k, 7),
     side: k % 2 === 0 ? 1 : -1,
@@ -212,6 +212,7 @@ function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Tim
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  ctx.lineWidth = 4.5;
   for (const s of STALKS) {
     const x0 = s.fx * zoneW;
     const topY = H * s.top;
@@ -223,7 +224,6 @@ function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Tim
     ];
     const h = (s.mix < 0.5 ? hue : hue2) * 360;
     ctx.strokeStyle = `hsl(${h}, 45%, 17%)`;
-    ctx.lineWidth = 4.5;
     ctx.beginPath();
     for (let k = 0; k <= STALK_SEGMENTS; k++) {
       const [x, y] = at(k / STALK_SEGMENTS);
