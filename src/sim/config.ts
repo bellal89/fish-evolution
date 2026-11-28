@@ -1,3 +1,5 @@
+import type { Pattern } from './traits';
+
 /** All simulation tuning lives here. */
 export const CONFIG = {
   TANK_W: 1600,
@@ -6,11 +8,26 @@ export const CONFIG = {
 
   /** Sand layer height. */
   SAND_H: 70,
-  /** Background colors for camouflage. The renderer uses the hues. */
+  /** Background colors of the sand and the open water. The renderer uses the hues. */
   BG_WATER_HUE: 0.55,
   BG_SAND_HUE: 0.11,
   BG_WATER_BRIGHTNESS: 0.5,
   BG_SAND_BRIGHTNESS: 0.7,
+  /** Share of the tank width, from the left, that is the algae column. */
+  ALGAE_ZONE_FRAC: 0.3,
+  /** Share of the tank width, from the right, that is the bubbles column. */
+  BUBBLE_ZONE_FRAC: 0.3,
+  /** Height of the bottom zone above the floor, in px. */
+  BOTTOM_ZONE_H: 60,
+  /** Lateral-line noise of the bubbles column, 0..1. */
+  BUBBLE_NOISE: 0.6,
+  /** Look of each habitat zone: the colors and the pattern that hides there. */
+  HABITATS: {
+    water: { hue: 0.55, hue2: 0.55, brightness: 0.5, texture: 'solid' },
+    algae: { hue: 0.33, hue2: 0.25, brightness: 0.45, texture: 'stripes' },
+    bubbles: { hue: 0.55, hue2: 0.52, brightness: 0.6, texture: 'spots' },
+    bottom: { hue: 0.11, hue2: 0.08, brightness: 0.6, texture: 'spots' },
+  } as Record<'water' | 'algae' | 'bubbles' | 'bottom', { hue: number; hue2: number; brightness: number; texture: Pattern }>,
 
   // NEAT
   /** Chance to perturb the weights of a mutated genome. */
