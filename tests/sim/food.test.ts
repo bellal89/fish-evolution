@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { FoodSystem } from '../../src/sim/food';
+import { lightAt } from '../../src/sim/light';
 import { FertilizerField } from '../../src/sim/nutrients';
 import { Rng } from '../../src/sim/rng';
 
@@ -114,6 +115,14 @@ test('plankton spawns under the light spot, which sweeps the tank', () => {
   };
   expect(meanX(0)).toBeLessThan(W / 4);
   expect(meanX(CONFIG.LIGHT_PERIOD_TICKS / 2)).toBeGreaterThan((W * 3) / 4);
+});
+
+test('plankton spawns mostly where the light is strong, not just lit', () => {
+  const rng = new Rng(11);
+  const food = new FoodSystem(rng, W, H);
+  for (let i = 0; i < 50; i++) food.step(makeField(5), rng, 0);
+  const meanLight = food.plankton.reduce((s, p) => s + lightAt(p.x, p.y, 0), 0) / food.plankton.length;
+  expect(meanLight).toBeGreaterThan(0.58);
 });
 
 test('plankton dies off in the dark and dissolves; under the light it lives', () => {
