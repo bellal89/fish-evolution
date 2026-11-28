@@ -177,8 +177,10 @@ export const CONFIG = {
   TURN_RATE: 0.15,
   /** Gut contents at which a fish or predator excretes them as waste. */
   EXCRETE_AMOUNT: 2,
-  /** Age in ticks at which a fish can mate. */
-  MATURITY_TICKS: 600,
+  /** Ticks to maturity per unit of size: a bigger fish matures later. */
+  MATURITY_TICKS_PER_SIZE: 150,
+  /** Extra ticks to maturity per hidden node: a bigger brain matures later. */
+  MATURITY_TICKS_PER_NODE: 100,
   /** Extra age per tick while a fish touches waste (N). */
   WASTE_AGE_TICKS: 0.7,
   /** A dead body ages a fish this many times faster than waste (K). */

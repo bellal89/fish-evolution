@@ -34,8 +34,13 @@ export interface Fish {
   ready: boolean;
 }
 
+/** Age at which a fish can mate: later for a bigger body and a bigger brain. */
+export function maturityAge(f: Fish): number {
+  return CONFIG.MATURITY_TICKS_PER_SIZE * f.traits.size + CONFIG.MATURITY_TICKS_PER_NODE * genomeSize(f.genome).hidden;
+}
+
 export function isMature(f: Fish): boolean {
-  return f.age >= CONFIG.MATURITY_TICKS;
+  return f.age >= maturityAge(f);
 }
 
 export function updateReady(f: Fish): void {
