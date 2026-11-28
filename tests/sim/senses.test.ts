@@ -184,18 +184,20 @@ test('the age input counts waste age too', () => {
   expect(run(me, makeCtx([me]))[IN('age')]).toBeCloseTo(0.5, 5);
 });
 
-test('mate appeal comes only from the opposite sex', () => {
-  const me = makeFish(500, 450);
+test('mate appeal comes only from the opposite sex and grows with male size', () => {
+  const me = makeFish(500, 450, { sex: 'F' });
   me.traits.prefHue = 0.3;
   me.traits.prefPattern = 'solid';
-  const other = (sex: 'M' | 'F') => {
+  const other = (sex: 'M' | 'F', size = 6) => {
     const o = makeFish(550, 450, { sex });
     o.traits.colorF = o.traits.colorM = { hue: 0.3, brightness: 1, pattern: 'solid', patternCount: 1, hue2: 0 };
+    o.traits.size = size;
     return o;
   };
   const appeal = (o: SensingFish) => run(me, makeCtx([me, o], [], [], { hue: 0.5, brightness: 0 }))[IN('mate appeal')];
-  expect(appeal(other('F'))).toBeGreaterThan(0);
-  expect(appeal(other('M'))).toBe(0);
+  expect(appeal(other('M'))).toBeGreaterThan(0);
+  expect(appeal(other('M', 20))).toBeGreaterThan(appeal(other('M')));
+  expect(appeal(other('F'))).toBe(0);
 });
 
 test('all inputs finite and within [-1,1]', () => {

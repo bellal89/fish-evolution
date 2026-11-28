@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
+import { maxEnergy } from '../../src/sim/fish';
 import { INPUT_LABELS } from '../../src/sim/senses';
 import { World } from '../../src/sim/world';
 
@@ -88,14 +89,14 @@ test('a chase whose target is gone counts as an escape', () => {
 });
 
 test.each([
-  ['a hungry fish on an algae cell takes one bite', 10, CONFIG.ALGAE_MAX - CONFIG.BITE],
-  ['a full fish does not eat', 1000, CONFIG.ALGAE_MAX],
-])('%s', (_, energy, left) => {
+  ['a fish below its store takes one bite of algae, then waits', -1, CONFIG.ALGAE_MAX - CONFIG.BITE, CONFIG.BITE_COOLDOWN - 1],
+  ['a full fish does not eat', 1, CONFIG.ALGAE_MAX, 0],
+])('%s', (_, overStore, left, cooldown) => {
   const w = new World(1);
   const [f] = w.fish;
   w.fish = [f];
   w.predators.length = 0;
-  f.energy = energy;
+  f.energy = maxEnergy(f.traits) + overStore;
   const cell = w.food.algae[0];
   cell.biomass = CONFIG.ALGAE_MAX;
   f.x = cell.x;
@@ -103,6 +104,7 @@ test.each([
   w.step();
   w.step();
   expect(cell.biomass).toBeCloseTo(left, 1);
+  expect(f.biteCooldown).toBe(cooldown);
 });
 
 test('a world restored from a structured clone of its save continues identically', () => {
