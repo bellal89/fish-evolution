@@ -400,7 +400,7 @@ function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): 
   const hl = p.size * 1.5;
   // Same drawn height per unit as a fish, so a fish that looks taller is too tall to swallow.
   const hh = p.size * CONFIG.PRED_DEPTH * FISH_DRAW_SCALE * FISH_HL;
-  const wiggle = Math.sin(t * (p.state === 'chase' ? 14 : 5)) * 0.2;
+  const wiggle = Math.sin(t * (p.state === 'strike' ? 14 : 5)) * 0.2;
 
   ctx.save();
   enterFrame(ctx, p.x, p.y, p.heading);
@@ -439,7 +439,7 @@ function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): 
   g.addColorStop(1, '#b9c3bd');
   ctx.fillStyle = g;
   ctx.fill();
-  if (p.state === 'chase') {
+  if (p.state === 'strike') {
     ctx.fillStyle = 'rgba(220,40,30,0.4)';
     ctx.fill();
   }
@@ -466,8 +466,8 @@ function drawPredator(ctx: CanvasRenderingContext2D, p: PredatorSnap, t: Time): 
     ctx.fill();
   }
 
-  // Eye: red while chasing.
-  ctx.fillStyle = p.state === 'chase' ? '#ff4a3a' : '#e8c060';
+  // Eye: red while striking.
+  ctx.fillStyle = p.state === 'strike' ? '#ff4a3a' : '#e8c060';
   ctx.beginPath();
   ctx.arc(hl * 0.62, -hh * 0.3, hh * 0.17, 0, Math.PI * 2);
   ctx.fill();

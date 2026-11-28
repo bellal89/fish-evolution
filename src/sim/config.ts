@@ -191,7 +191,7 @@ export const CONFIG = {
   PRED_DEPTH: 0.5,
   /** Cruise speed while patrolling, per tick. */
   PRED_PATROL_SPEED: 1.2,
-  /** Chase speed, per tick; above the fastest fish. */
+  /** Strike speed, per tick; above the fastest fish. */
   PRED_DASH_SPEED: 4.2,
   /** Max heading change per tick at full turn, radians. */
   PRED_TURN_RATE: 0.05,
@@ -200,12 +200,20 @@ export const CONFIG = {
   /** Spotting range for a fully visible fish. */
   PRED_VIEW_RANGE: 350,
   PRED_STAMINA_MAX: 25,
-  /** Stamina lost per chasing tick. */
+  /** Stamina lost per striking tick. */
   PRED_STAMINA_DRAIN: 1,
-  /** Stamina gained per resting or patrolling tick. */
+  /** Stamina gained per tick when not striking. */
   PRED_STAMINA_REFILL: 0.5,
   /** Max random turn per tick while patrolling, as a share of full turn. */
   PRED_WANDER_TURN: 0.3,
+  /** Shallow predator's approach speed while stalking; below LATERAL_MIN_SPEED, so fish do not feel it. */
+  STALK_SPEED: 0.8,
+  /** A stalk that has not reached strike range by then is given up. */
+  STALK_TICKS: 240,
+  /** The shallow predator strikes from this distance to its target. */
+  STRIKE_RANGE: 80,
+  /** Share of the shallow predator's spotting range left in full shade. */
+  LIGHT_VIS_MIN: 0.35,
   /** The predator steers toward an egg this close to its edge. */
   PRED_EGG_REACH: 15,
   /** Hunger gained per tick, per predator kind. */
@@ -254,8 +262,6 @@ export const CONFIG = {
   BITE_COOLDOWN: 5,
   /** A fish touches food within its size plus this. */
   EAT_REACH: 4,
-  /** Ticks a predator stays sated after eating a fish. */
-  PRED_SATIETY_TICKS: 600,
   /** Cell size of the per-tick spatial grids. */
   GRID_CELL: 200,
 

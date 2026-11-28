@@ -1,6 +1,8 @@
 // Plain data passed from the simulation (worker) to the UI.
 import type { Genome } from './neat/genome';
 import type { Rock } from './sim/food';
+import type { PredatorKind } from './sim/hunt';
+import type { PredatorState } from './sim/predator';
 import type { StatPoint } from './sim/stats';
 import type { ColorGenes, Sex, Traits } from './sim/traits';
 
@@ -22,7 +24,8 @@ export interface PredatorSnap {
   y: number;
   heading: number;
   size: number;
-  state: 'patrol' | 'chase' | 'rest';
+  kind: PredatorKind;
+  state: PredatorState;
 }
 
 export type { Rock };

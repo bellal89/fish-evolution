@@ -1,11 +1,14 @@
 import { CONFIG } from './config';
 import type { Background } from './habitat';
+import { hungerTick, minPreySize, type PredatorKind } from './hunt';
 import type { Egg } from './reproduction';
 import type { Fish } from './fish';
 import { clamp, keepInTank, wrapAngle } from './geom';
 import type { Rng } from './rng';
 import type { SpatialGrid } from './spatial';
-import { expressedColor, visibility, type Traits } from './traits';
+import type { Traits } from './traits';
+
+export type PredatorState = 'patrol' | 'stalk' | 'strike' | 'rest' | 'lurk' | 'return' | 'relocate';
 
 /** The predator swallows a fish only if the fish's body is lower than its own. */
 export function canSwallow(t: Traits): boolean {
@@ -13,6 +16,7 @@ export function canSwallow(t: Traits): boolean {
 }
 
 export interface Predator {
+  kind: PredatorKind;
   x: number;
   y: number;
   heading: number;
@@ -20,11 +24,13 @@ export interface Predator {
   size: number;
   maxSpeed: number;
   stamina: number;
-  /** Ticks left before the predator hunts again. */
-  satiety: number;
+  /** 0 = full, 1 = starving. Grows each tick; a meal lowers it. Not nutrients. */
+  hunger: number;
   gut: number;
-  state: 'patrol' | 'chase' | 'rest';
+  state: PredatorState;
   targetId: number | null;
+  /** Ticks spent in the current state (stalk timeout, lurk patience). */
+  stateTicks: number;
 }
 
 export interface PredatorAction {
@@ -38,6 +44,7 @@ export interface PredatorView {
   fish: SpatialGrid<Fish>;
   eggs: Egg[];
   bg(x: number, y: number): Background;
+  tick: number;
 }
 
 /** Seam where a learned predator brain can replace the script. */
@@ -45,95 +52,72 @@ export interface PredatorController {
   decide(p: Predator, view: PredatorView, rng: Rng): PredatorAction;
 }
 
-export function createPredator(x: number, y: number, heading: number): Predator {
+export function createPredator(kind: PredatorKind, x: number, y: number, heading: number): Predator {
   return {
-    x, y, heading, speed: 0,
+    kind, x, y, heading, speed: 0,
     size: CONFIG.PRED_SIZE,
     maxSpeed: CONFIG.PRED_DASH_SPEED,
     stamina: CONFIG.PRED_STAMINA_MAX,
-    satiety: 0, gut: 0, state: 'patrol', targetId: null,
+    hunger: 0, gut: 0, state: 'patrol', targetId: null, stateTicks: 0,
   };
 }
 
-function steerTo(p: Predator, x: number, y: number): number {
+/** Switches state and restarts the state's tick count. */
+export function setState(p: Predator, state: PredatorState): void {
+  p.state = state;
+  p.stateTicks = 0;
+}
+
+/** Fish that kind can eat at this hunger: big enough and low enough to swallow. */
+export function edible(p: Predator, f: Fish): boolean {
+  return f.traits.size >= minPreySize(p.hunger) && canSwallow(f.traits);
+}
+
+/** Turn (-1..1) that heads the predator toward a point. */
+export function steerTo(p: Predator, x: number, y: number): number {
   const diff = wrapAngle(Math.atan2(y - p.y, x - p.x) - p.heading);
   return clamp(diff / CONFIG.PRED_TURN_RATE, -1, 1);
 }
 
-export class ScriptedPredator implements PredatorController {
-  decide(p: Predator, view: PredatorView, rng: Rng): PredatorAction {
-    if (p.state === 'rest') {
-      return { turn: 0, thrust: 0 };
-    }
+/** True when the point lies inside the predator's field of view. */
+export function inViewCone(p: Predator, x: number, y: number): boolean {
+  return Math.abs(wrapAngle(Math.atan2(y - p.y, x - p.x) - p.heading)) <= CONFIG.PRED_VIEW_ANGLE / 2;
+}
 
-    if (p.state === 'chase') {
-      const target = this.findTarget(p, view);
-      if (target) return { turn: steerTo(p, target.x, target.y), thrust: 1 };
-      p.state = 'patrol';
-      p.targetId = null;
-    }
-
-    const prey = this.spot(p, view);
-    if (prey) {
-      p.state = 'chase';
-      p.targetId = prey.id;
-      return { turn: steerTo(p, prey.x, prey.y), thrust: 1 };
-    }
-
-    const reach = p.size + CONFIG.PRED_EGG_REACH;
-    for (const egg of view.eggs) {
-      if (Math.hypot(egg.x - p.x, egg.y - p.y) <= reach) {
-        return { turn: steerTo(p, egg.x, egg.y), thrust: 1 };
-      }
-    }
-
-    return { turn: rng.range(-1, 1) * CONFIG.PRED_WANDER_TURN, thrust: 1 };
+/** Turn toward an egg the predator is about to touch, or null with none near. */
+export function steerToEgg(p: Predator, eggs: readonly Egg[]): number | null {
+  const reach = p.size + CONFIG.PRED_EGG_REACH;
+  for (const egg of eggs) {
+    if (Math.hypot(egg.x - p.x, egg.y - p.y) <= reach) return steerTo(p, egg.x, egg.y);
   }
+  return null;
+}
 
-  private findTarget(p: Predator, view: PredatorView): Fish | null {
-    for (const f of view.fish.query(p.x, p.y, CONFIG.PRED_VIEW_RANGE)) {
-      if (f.id === p.targetId) return f;
-    }
-    return null;
-  }
-
-  /** Nearest fish it can swallow inside the view cone and within its color-scaled range; none while sated. */
-  private spot(p: Predator, view: PredatorView): Fish | null {
-    if (p.satiety > 0) return null;
-    let best: Fish | null = null;
-    let bestD = Infinity;
-    for (const f of view.fish.query(p.x, p.y, CONFIG.PRED_VIEW_RANGE)) {
-      const d = Math.hypot(f.x - p.x, f.y - p.y);
-      if (d >= bestD || !canSwallow(f.traits)) continue;
-      const bg = view.bg(f.x, f.y);
-      const vis = visibility(expressedColor(f.traits, f.sex), bg);
-      if (d > CONFIG.PRED_VIEW_RANGE * vis) continue;
-      const off = Math.abs(wrapAngle(Math.atan2(f.y - p.y, f.x - p.x) - p.heading));
-      if (off > CONFIG.PRED_VIEW_ANGLE / 2) continue;
-      best = f;
-      bestD = d;
-    }
-    return best;
+function stateSpeed(state: PredatorState): number {
+  switch (state) {
+    case 'patrol': return CONFIG.PRED_PATROL_SPEED;
+    case 'stalk': return CONFIG.STALK_SPEED;
+    case 'strike': return CONFIG.PRED_DASH_SPEED;
+    // Rest; the deep kind's states get their speeds with it.
+    default: return 0;
   }
 }
 
-/** Applies the action: turn, move, bounce off walls, update stamina and state. */
+/** Applies the action: turn, move, bounce off walls, update stamina, hunger and state. */
 export function stepPredator(p: Predator, a: PredatorAction, tankW: number, tankH: number): void {
   p.heading = wrapAngle(p.heading + a.turn * CONFIG.PRED_TURN_RATE);
-  p.speed =
-    p.state === 'chase' ? CONFIG.PRED_DASH_SPEED * a.thrust
-    : p.state === 'patrol' ? CONFIG.PRED_PATROL_SPEED * a.thrust
-    : 0;
+  p.speed = stateSpeed(p.state) * a.thrust;
   p.x += Math.cos(p.heading) * p.speed;
   p.y += Math.sin(p.heading) * p.speed;
   keepInTank(p, p.size, tankW, tankH - CONFIG.SAND_H);
 
-  if (p.state === 'chase') {
+  p.stateTicks++;
+  if (p.state === 'strike') {
     p.stamina = Math.max(0, p.stamina - CONFIG.PRED_STAMINA_DRAIN);
-    if (p.stamina === 0) { p.state = 'rest'; p.targetId = null; }
+    if (p.stamina === 0) { setState(p, 'rest'); p.targetId = null; }
   } else {
     p.stamina = Math.min(CONFIG.PRED_STAMINA_MAX, p.stamina + CONFIG.PRED_STAMINA_REFILL);
-    if (p.state === 'rest' && p.stamina >= CONFIG.PRED_STAMINA_MAX) p.state = 'patrol';
+    if (p.state === 'rest' && p.stamina >= CONFIG.PRED_STAMINA_MAX) setState(p, 'patrol');
   }
-  p.satiety = Math.max(0, p.satiety - 1);
+  p.hunger = hungerTick(p.hunger, p.kind);
 }

@@ -8,8 +8,10 @@ import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
 import { FertilizerField } from './nutrients';
-import { ScriptedPredator, canSwallow, createPredator, stepPredator, type Predator, type PredatorView } from './predator';
+import { afterMeal } from './hunt';
+import { createPredator, setState, stepPredator, type Predator, type PredatorView } from './predator';
 import { canMate, mate, type Egg } from './reproduction';
+import { ShallowHunter } from './shallow';
 import { Rng } from './rng';
 import { INPUT_COUNT, OUTPUT_COUNT, sense, type SenseContext } from './senses';
 import { SpatialGrid } from './spatial';
@@ -77,7 +79,7 @@ export class World {
   /** An arena world has no mating. */
   private readonly arena: boolean;
   private readonly tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
-  private readonly controller = new ScriptedPredator();
+  private readonly controller = new ShallowHunter();
   private readonly fishGrid = new SpatialGrid<Fish>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
   private readonly foodGrid = new SpatialGrid<FoodItem>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
   private readonly dirtGrid = new SpatialGrid<Dirt>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
@@ -114,6 +116,7 @@ export class World {
       }
       for (let i = 0; i < (arena ? arena.predators : 1); i++) {
         this.predators.push(createPredator(
+          'shallow',
           this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE),
           this.rng.range(CONFIG.PRED_SIZE, waterH - CONFIG.PRED_SIZE),
           this.rng.range(-Math.PI, Math.PI),
@@ -139,7 +142,7 @@ export class World {
       food: this.foodGrid, dirt: this.dirtGrid, fish: this.fishGrid, predators: this.predators, alarms: this.alarms,
       tick: 0, bg: makeBackground(this.food.rocks), tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
     };
-    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg };
+    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg, tick: 0 };
   }
 
   save(): WorldSave {
@@ -194,6 +197,7 @@ export class World {
     this.senseCtx.alarms = this.alarms = this.alarms.filter(a => this.tick - a.tick < CONFIG.ALARM_TICKS);
     this.senseCtx.tick = this.tick;
     this.predView.eggs = this.eggs;
+    this.predView.tick = this.tick;
   }
 
   private stepFish(): void {
@@ -259,25 +263,23 @@ export class World {
   private stepPredators(): void {
     const eaten = new Set<Fish>();
     for (const p of this.predators) {
-      const chased = p.state === 'chase' ? p.targetId : null;
+      const struck = p.state === 'strike' ? p.targetId : null;
       stepPredator(p, this.controller.decide(p, this.predView, this.rng), CONFIG.TANK_W, CONFIG.TANK_H);
-      // A chase that switched target or stopped is an escape; a kill ends it below instead.
-      if (chased !== null && p.targetId !== chased) this.events.escapes++;
-      if (p.state === 'chase' && p.targetId !== chased) this.events.attacks++;
+      // A strike that stopped is an escape; a kill ends it below instead.
+      if (struck !== null && p.targetId !== struck) this.events.escapes++;
+      if (p.state === 'strike' && p.targetId !== struck) this.events.attacks++;
 
-      for (const f of this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE)) {
-        if (eaten.has(f) || !canSwallow(f.traits) || Math.hypot(f.x - p.x, f.y - p.y) >= p.size + f.traits.size) continue;
-        const isTarget = p.state === 'chase' && p.targetId === f.id;
-        if (!isTarget && p.satiety > 0) continue;
-        eaten.add(f);
-        p.gut += f.energy + f.gut;
-        p.satiety = CONFIG.PRED_SATIETY_TICKS;
-        this.alarms.push({ x: f.x, y: f.y, tick: this.tick });
-        this.recordDeath(f);
-        if (isTarget) {
-          p.state = 'patrol';
-          p.targetId = null;
-        }
+      // A striking predator eats only its target.
+      const target = p.state === 'strike'
+        ? this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE).find(f => f.id === p.targetId) : undefined;
+      if (target && !eaten.has(target) && Math.hypot(target.x - p.x, target.y - p.y) < p.size + target.traits.size) {
+        eaten.add(target);
+        p.gut += target.energy + target.gut;
+        p.hunger = afterMeal(p.hunger, target.traits.size);
+        this.alarms.push({ x: target.x, y: target.y, tick: this.tick });
+        this.recordDeath(target);
+        setState(p, 'patrol');
+        p.targetId = null;
       }
 
       for (const e of [...this.eggs]) {
