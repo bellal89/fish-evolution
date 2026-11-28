@@ -20,7 +20,7 @@ export function afterMeal(hunger: number, preySize: number): number {
 /** Smallest prey worth taking at this hunger. */
 export function minPreySize(hunger: number): number {
   const [lo, hi] = CONFIG.TRAIT_RANGES.size;
-  return lo + ((lo + hi) / 2 - lo) * (1 - hunger);
+  return lo + ((hi - lo) / 2) * (1 - hunger);
 }
 
 /** True when hunger has reached the point where the predator starts picking targets. */
