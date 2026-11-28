@@ -234,6 +234,24 @@ export const CONFIG = {
   CONFUSION_PER_FISH: 0.04,
   /** Cap on the per-tick confusion chance. */
   CONFUSION_MAX: 0.5,
+  /** The deep predator feels a fish moving at speed 4 or more this far, with no noise. */
+  DEEP_SENSE_RADIUS: 220,
+  /** The deep predator strikes a picked fish this close. */
+  DEEP_STRIKE_RANGE: 110,
+  /** Deep predator's strike speed, per tick. */
+  DEEP_DASH_SPEED: 4.6,
+  /** Longest deep strike, in ticks. */
+  DEEP_STRIKE_TICKS: 20,
+  /** Deep predator's speed swimming back down to the bottom, per tick. */
+  DEEP_RETURN_SPEED: 1.0,
+  /** Deep predator's speed moving along the bottom; below LATERAL_MIN_SPEED, so fish do not feel it. */
+  DEEP_RELOCATE_SPEED: 1.0,
+  /** Above this hunger a deep predator that waited too long moves to another spot. */
+  RELOCATE_HUNGER: 0.6,
+  /** Ticks a deep predator lurks without a strike before it may relocate. */
+  LURK_PATIENCE: 1200,
+  /** Deep predator's coat: sand colors with spots; it hides while lurking. */
+  DEEP_COAT: { hue: 0.11, hue2: 0.08, brightness: 0.6, pattern: 'spots', patternCount: 4 },
   /** Least energy an egg should hold; a clutch is sized by this. */
   EGG_MIN_ENERGY: 10,
   MAX_CLUTCH: 4,

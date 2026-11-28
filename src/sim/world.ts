@@ -8,8 +8,11 @@ import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
 import { FertilizerField } from './nutrients';
-import { afterMeal } from './hunt';
-import { createPredator, setState, stepPredator, type Predator, type PredatorView } from './predator';
+import { afterMeal, wantsToHunt, type PredatorKind } from './hunt';
+import { DeepAmbusher } from './deep';
+import {
+  createPredator, edible, setState, stepPredator, type Predator, type PredatorController, type PredatorView,
+} from './predator';
 import { canMate, mate, type Egg } from './reproduction';
 import { ShallowHunter } from './shallow';
 import { Rng } from './rng';
@@ -79,7 +82,7 @@ export class World {
   /** An arena world has no mating. */
   private readonly arena: boolean;
   private readonly tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
-  private readonly controller = new ShallowHunter();
+  private readonly controllers: Record<PredatorKind, PredatorController> = { shallow: new ShallowHunter(), deep: new DeepAmbusher() };
   private readonly fishGrid = new SpatialGrid<Fish>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
   private readonly foodGrid = new SpatialGrid<FoodItem>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
   private readonly dirtGrid = new SpatialGrid<Dirt>(CONFIG.GRID_CELL, CONFIG.TANK_W, CONFIG.TANK_H);
@@ -121,6 +124,11 @@ export class World {
           this.rng.range(CONFIG.PRED_SIZE, waterH - CONFIG.PRED_SIZE),
           this.rng.range(-Math.PI, Math.PI),
         ));
+      }
+      // The deep predator lies on the bottom, level.
+      if (!arena) {
+        const x = this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE);
+        this.predators.push(createPredator('deep', x, waterH - CONFIG.PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
       }
 
       // Whatever the fish and the initial algae do not hold starts as fertilizer, spread evenly.
@@ -264,21 +272,19 @@ export class World {
     const eaten = new Set<Fish>();
     for (const p of this.predators) {
       const struck = p.state === 'strike' ? p.targetId : null;
-      stepPredator(p, this.controller.decide(p, this.predView, this.rng), CONFIG.TANK_W, CONFIG.TANK_H);
+      stepPredator(p, this.controllers[p.kind].decide(p, this.predView, this.rng), CONFIG.TANK_W, CONFIG.TANK_H);
       // A strike that stopped is an escape; a kill ends it below instead.
       if (struck !== null && p.targetId !== struck) this.events.escapes++;
       if (p.state === 'strike' && p.targetId !== struck) this.events.attacks++;
 
-      // A striking predator eats only its target.
-      const target = p.state === 'strike'
-        ? this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE).find(f => f.id === p.targetId) : undefined;
-      if (target && !eaten.has(target) && Math.hypot(target.x - p.x, target.y - p.y) < p.size + target.traits.size) {
-        eaten.add(target);
-        p.gut += target.energy + target.gut;
-        p.hunger = afterMeal(p.hunger, target.traits.size);
-        this.alarms.push({ x: target.x, y: target.y, tick: this.tick });
-        this.recordDeath(target);
-        setState(p, 'patrol');
+      const meal = this.meal(p, eaten);
+      if (meal) {
+        eaten.add(meal);
+        p.gut += meal.energy + meal.gut;
+        p.hunger = afterMeal(p.hunger, meal.traits.size);
+        this.alarms.push({ x: meal.x, y: meal.y, tick: this.tick });
+        this.recordDeath(meal);
+        setState(p, p.kind === 'shallow' ? 'patrol' : 'return');
         p.targetId = null;
       }
 
@@ -289,6 +295,17 @@ export class World {
       if (waste > 0) this.food.addWaste(p.x, p.y, waste);
     }
     if (eaten.size > 0) this.fish = this.fish.filter(f => !eaten.has(f));
+  }
+
+  /**
+   * The fish this predator eats now, if any. A striking shallow predator eats only its target;
+   * a hungry deep one any edible fish at its mouth, which is what an ambush is.
+   */
+  private meal(p: Predator, eaten: ReadonlySet<Fish>): Fish | undefined {
+    const touches = (f: Fish) => !eaten.has(f) && Math.hypot(f.x - p.x, f.y - p.y) < p.size + f.traits.size;
+    const near = this.fishGrid.query(p.x, p.y, p.size + MAX_FISH_SIZE);
+    if (p.kind === 'shallow') return p.state === 'strike' ? near.find(f => f.id === p.targetId && touches(f)) : undefined;
+    return wantsToHunt(p.hunger) ? near.find(f => edible(p, f) && touches(f)) : undefined;
   }
 
   private hatchEggs(): void {

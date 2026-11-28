@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { maxEnergy } from '../../src/sim/fish';
 import { afterMeal } from '../../src/sim/hunt';
-import { createPredator } from '../../src/sim/predator';
+import type { PredatorKind } from '../../src/sim/hunt';
+import type { Predator } from '../../src/sim/predator';
 import { INPUT_LABELS } from '../../src/sim/senses';
 import { World } from '../../src/sim/world';
 
@@ -47,11 +48,18 @@ test('births happen in a normal run', () => {
   expect(w.fish.some(f => f.parents)).toBe(true);
 }, 60_000);
 
-/** One loud fish on top of the only predator and one bystander behind it; no other fish. */
+/** The main tank's predator of this kind, made the only one. */
+function only(w: World, kind: PredatorKind): Predator {
+  const p = w.predators.find(q => q.kind === kind)!;
+  w.predators.splice(0, w.predators.length, p);
+  return p;
+}
+
+/** One loud fish on top of the only predator (shallow) and one bystander behind it; no other fish. */
 function encounter(hunger: number, depth: number = CONFIG.TRAIT_RANGES.depth[0]) {
   const w = new World(1);
   const [f, g] = w.fish;
-  const [p] = w.predators;
+  const p = only(w, 'shallow');
   w.fish = [f, g];
   f.traits.colorM = { hue: 0, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0.5 };
   f.sex = 'M';
@@ -89,7 +97,7 @@ test('a striking predator eats only its target', () => {
   const w = new World(1);
   const [f, g] = w.fish;
   w.fish = [f, g];
-  const [p] = w.predators;
+  const p = only(w, 'shallow');
   Object.assign(p, { x: 800, y: 300, heading: 0, hunger: 1, state: 'strike', targetId: g.id });
   Object.assign(f, { x: 805, y: 300 });
   Object.assign(g, { x: 1000, y: 300 });
@@ -102,14 +110,53 @@ test('a hungry predator spares a fish too deep to swallow', () => {
   expect(w.fish).toEqual([f, g]);
 });
 
+test('the main tank has one predator of each kind', () => {
+  const w = new World(1);
+  expect(w.predators.map(p => p.kind)).toEqual(['shallow', 'deep']);
+  const deep = w.predators[1];
+  expect([deep.state, deep.y]).toEqual(['lurk', CONFIG.TANK_H - CONFIG.SAND_H - deep.size]);
+  expect(w.predators.every(p => p.hunger === CONFIG.HUNT_HUNGER)).toBe(true);
+});
+
+test('a fed deep predator spares a fish that touches it; a hungry one eats it', () => {
+  const touching = (hunger: number) => {
+    const w = new World(1);
+    const [f] = w.fish;
+    w.fish = [f];
+    const p = only(w, 'deep');
+    p.hunger = hunger;
+    Object.assign(f, { x: p.x + 10, y: p.y, speed: 0 });
+    w.step();
+    return { w, f, p };
+  };
+  const fed = touching(0);
+  expect(fed.w.fish).toEqual([fed.f]);
+  const hungry = touching(1);
+  expect(hungry.w.fish).toEqual([]);
+  expect(hungry.p.hunger).toBe(afterMeal(1, hungry.f.traits.size));
+});
+
+test.each(['shallow', 'deep'] as const)('a %s strike whose target died of other causes is an escape', (kind) => {
+  const w = new World(1);
+  const [f, g] = w.fish;
+  w.fish = [f, g]; // g, far away, keeps the world from going extinct.
+  const p = only(w, kind);
+  Object.assign(p, { x: 800, y: 300, heading: 0, hunger: 1, state: 'strike', targetId: f.id });
+  Object.assign(f, { x: 900, y: 300, energy: 0 }); // Starves this tick, out of reach.
+  Object.assign(g, { x: 100, y: 100 });
+  w.step();
+  expect([w.fish, w.events.escapes]).toEqual([[g], 0]);
+  w.step();
+  expect([w.events.attacks, w.events.escapes, p.targetId]).toEqual([0, 1, null]);
+});
+
 test('two predators touching one fish eat it once', () => {
   const w = new World(1);
   const [f] = w.fish;
   w.fish = [f];
-  const [p] = w.predators;
-  const q = createPredator('shallow', 800, 300, 0);
-  w.predators.push(q);
-  for (const r of w.predators) Object.assign(r, { x: 800, y: 300, heading: 0, hunger: 1, state: 'strike', targetId: f.id });
+  const [p, q] = w.predators;
+  Object.assign(p, { x: 800, y: 300, heading: 0, hunger: 1, state: 'strike', targetId: f.id });
+  Object.assign(q, { x: 800, y: 300, heading: 0, hunger: 1 });
   Object.assign(f, { x: 805, y: 300 });
   w.step();
   expect(w.fish).toEqual([]);
@@ -117,18 +164,9 @@ test('two predators touching one fish eat it once', () => {
   expect([p.hunger, q.hunger].filter(h => h < 1)).toHaveLength(1);
 });
 
-test('a strike whose target is gone counts as an escape', () => {
-  const w = new World(1);
-  const [p] = w.predators;
-  p.state = 'strike';
-  p.targetId = -1;
-  w.step();
-  expect(w.events.escapes).toBe(1);
-});
-
 test('a dropped stalk is neither an attack nor an escape', () => {
   const w = new World(1);
-  const [p] = w.predators;
+  const p = only(w, 'shallow');
   p.hunger = 0;
   p.state = 'stalk';
   p.targetId = -1;

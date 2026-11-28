@@ -15,12 +15,16 @@ test('the predator swallows only a fish lower than itself', () => {
 });
 
 test.each([
-  ['patrol', CONFIG.PRED_PATROL_SPEED],
-  ['stalk', CONFIG.STALK_SPEED],
-  ['strike', CONFIG.PRED_DASH_SPEED],
-  ['rest', 0],
-] as const)('stepPredator moves at the %s speed', (state, speed) => {
-  const p = createPredator('shallow', 400, 300, 0);
+  ['shallow', 'patrol', CONFIG.PRED_PATROL_SPEED],
+  ['shallow', 'stalk', CONFIG.STALK_SPEED],
+  ['shallow', 'strike', CONFIG.PRED_DASH_SPEED],
+  ['shallow', 'rest', 0],
+  ['deep', 'lurk', 0],
+  ['deep', 'strike', CONFIG.DEEP_DASH_SPEED],
+  ['deep', 'return', CONFIG.DEEP_RETURN_SPEED],
+  ['deep', 'relocate', CONFIG.DEEP_RELOCATE_SPEED],
+] as const)('stepPredator moves a %s predator at the %s speed', (kind, state, speed) => {
+  const p = createPredator(kind, 400, 300, 0);
   p.state = state;
   stepPredator(p, { turn: 0, thrust: 1 }, W, H);
   expect(p.x - 400).toBeCloseTo(speed);
@@ -31,7 +35,7 @@ test('stepPredator bounces off the sand, gets hungrier and counts ticks in the s
   stepPredator(p, { turn: 0, thrust: 1 }, W, H);
   expect(p.y).toBe(H - CONFIG.SAND_H - p.size);
   expect(Math.sin(p.heading)).toBeLessThan(0);
-  expect(p.hunger).toBe(hungerTick(0, 'shallow'));
+  expect(p.hunger).toBe(hungerTick(CONFIG.HUNT_HUNGER, 'shallow'));
   expect(p.stateTicks).toBe(1);
 });
 

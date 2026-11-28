@@ -3,7 +3,7 @@ import type { Fish } from './fish';
 import { colorOddity, confused, targetScore, wantsToHunt } from './hunt';
 import { lightAt, lightCenter } from './light';
 import {
-  edible, inViewCone, setState, steerTo, steerToEgg,
+  edible, fishNear, inViewCone, setState, steerTo, steerToEgg,
   type Predator, type PredatorAction, type PredatorController, type PredatorView,
 } from './predator';
 import type { Rng } from './rng';
@@ -18,7 +18,7 @@ export class ShallowHunter implements PredatorController {
 
     if (p.state === 'strike') {
       const t = this.target(p, view);
-      if (t && !confused(this.near(view, t, CONFIG.CONFUSION_RADIUS).length, rng)) {
+      if (t && !confused(fishNear(view, t, CONFIG.CONFUSION_RADIUS).length, rng)) {
         return { turn: steerTo(p, t.x, t.y), thrust: 1 };
       }
       return this.drop(p, view, rng);
@@ -86,16 +86,11 @@ export class ShallowHunter implements PredatorController {
     let bestScore = Infinity;
     for (const f of view.fish.query(p.x, p.y, CONFIG.PRED_VIEW_RANGE)) {
       if (!edible(p, f) || !this.spotted(p, f, view)) continue;
-      const neighbours = this.near(view, f, CONFIG.ODDITY_RADIUS);
+      const neighbours = fishNear(view, f, CONFIG.ODDITY_RADIUS);
       const oddity = colorOddity(expressedColor(f.traits, f.sex), neighbours.map(n => expressedColor(n.traits, n.sex)));
       const score = targetScore(Math.hypot(f.x - p.x, f.y - p.y), oddity, 1 / (1 + neighbours.length));
       if (score < bestScore) { best = f; bestScore = score; }
     }
     return best;
-  }
-
-  /** Other fish within `r` of `f`. */
-  private near(view: PredatorView, f: Fish, r: number): Fish[] {
-    return view.fish.query(f.x, f.y, r).filter(n => n !== f);
   }
 }

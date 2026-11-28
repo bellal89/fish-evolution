@@ -31,6 +31,8 @@ export interface Predator {
   targetId: number | null;
   /** Ticks spent in the current state (stalk timeout, lurk patience). */
   stateTicks: number;
+  /** Deep kind: x of the strongest movement felt while lurking, where it relocates to. */
+  memoryX: number | null;
 }
 
 export interface PredatorAction {
@@ -52,13 +54,15 @@ export interface PredatorController {
   decide(p: Predator, view: PredatorView, rng: Rng): PredatorAction;
 }
 
+/** A new predator, hungry enough to hunt at once. */
 export function createPredator(kind: PredatorKind, x: number, y: number, heading: number): Predator {
   return {
     kind, x, y, heading, speed: 0,
     size: CONFIG.PRED_SIZE,
-    maxSpeed: CONFIG.PRED_DASH_SPEED,
+    maxSpeed: kind === 'shallow' ? CONFIG.PRED_DASH_SPEED : CONFIG.DEEP_DASH_SPEED,
     stamina: CONFIG.PRED_STAMINA_MAX,
-    hunger: 0, gut: 0, state: 'patrol', targetId: null, stateTicks: 0,
+    hunger: CONFIG.HUNT_HUNGER, gut: 0, state: kind === 'shallow' ? 'patrol' : 'lurk', targetId: null, stateTicks: 0,
+    memoryX: null,
   };
 }
 
@@ -84,6 +88,11 @@ export function inViewCone(p: Predator, x: number, y: number): boolean {
   return Math.abs(wrapAngle(Math.atan2(y - p.y, x - p.x) - p.heading)) <= CONFIG.PRED_VIEW_ANGLE / 2;
 }
 
+/** Other fish within `r` of `f`. */
+export function fishNear(view: PredatorView, f: Fish, r: number): Fish[] {
+  return view.fish.query(f.x, f.y, r).filter(n => n !== f);
+}
+
 /** Turn toward an egg the predator is about to touch, or null with none near. */
 export function steerToEgg(p: Predator, eggs: readonly Egg[]): number | null {
   const reach = p.size + CONFIG.PRED_EGG_REACH;
@@ -93,26 +102,28 @@ export function steerToEgg(p: Predator, eggs: readonly Egg[]): number | null {
   return null;
 }
 
-function stateSpeed(state: PredatorState): number {
-  switch (state) {
+function stateSpeed(p: Predator): number {
+  switch (p.state) {
     case 'patrol': return CONFIG.PRED_PATROL_SPEED;
     case 'stalk': return CONFIG.STALK_SPEED;
-    case 'strike': return CONFIG.PRED_DASH_SPEED;
-    // Rest; the deep kind's states get their speeds with it.
-    default: return 0;
+    case 'strike': return p.maxSpeed;
+    case 'return': return CONFIG.DEEP_RETURN_SPEED;
+    case 'relocate': return CONFIG.DEEP_RELOCATE_SPEED;
+    case 'rest': case 'lurk': return 0;
   }
 }
 
 /** Applies the action: turn, move, bounce off walls, update stamina, hunger and state. */
 export function stepPredator(p: Predator, a: PredatorAction, tankW: number, tankH: number): void {
   p.heading = wrapAngle(p.heading + a.turn * CONFIG.PRED_TURN_RATE);
-  p.speed = stateSpeed(p.state) * a.thrust;
+  p.speed = stateSpeed(p) * a.thrust;
   p.x += Math.cos(p.heading) * p.speed;
   p.y += Math.sin(p.heading) * p.speed;
   keepInTank(p, p.size, tankW, tankH - CONFIG.SAND_H);
 
   p.stateTicks++;
-  if (p.state === 'strike') {
+  // The deep strike is short and ends by its own tick limit, so only the shallow one tires.
+  if (p.state === 'strike' && p.kind === 'shallow') {
     p.stamina = Math.max(0, p.stamina - CONFIG.PRED_STAMINA_DRAIN);
     if (p.stamina === 0) { setState(p, 'rest'); p.targetId = null; }
   } else {
