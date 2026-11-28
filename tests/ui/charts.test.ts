@@ -1,0 +1,11 @@
+import { expect, test } from 'vitest';
+import { trend } from '../../src/ui/charts';
+
+test('trend averages the last few points, and fewer at the start', () => {
+  expect(trend([3, 0, 6, 9, 0])).toEqual([3, 1.5, 3, 5, 5]);
+});
+
+test('trend widens its window with the history', () => {
+  const t = trend([...Array(39).fill(0), 40]);
+  expect(t.at(-1)).toBe(10);
+});
