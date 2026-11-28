@@ -10,9 +10,9 @@ import type { Traits } from './traits';
 
 export type PredatorState = 'patrol' | 'stalk' | 'strike' | 'rest' | 'lurk' | 'return' | 'relocate';
 
-/** The predator swallows a fish only if the fish's body is lower than its own. */
-export function canSwallow(t: Traits): boolean {
-  return t.size * t.depth < CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
+/** A mouth this high swallows a fish only if the fish's body is lower. */
+export function canSwallow(t: Traits, mouth: number): boolean {
+  return t.size * t.depth < mouth;
 }
 
 export interface Predator {
@@ -72,9 +72,15 @@ export function setState(p: Predator, state: PredatorState): void {
   p.stateTicks = 0;
 }
 
+/** Mouth height on the fish's size × depth scale: the body height, bigger for the deep kind. */
+export function mouthOf(p: Predator): number {
+  const body = CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
+  return p.kind === 'deep' ? body * CONFIG.DEEP_MOUTH_MULT : body;
+}
+
 /** Fish that kind can eat at this hunger: big enough and low enough to swallow. */
 export function edible(p: Predator, f: Fish): boolean {
-  return f.traits.size >= minPreySize(p.hunger) && canSwallow(f.traits);
+  return f.traits.size >= minPreySize(p.hunger) && canSwallow(f.traits, mouthOf(p));
 }
 
 /** Turn (-1..1) that heads the predator toward a point. */

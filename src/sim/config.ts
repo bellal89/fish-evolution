@@ -187,8 +187,10 @@ export const CONFIG = {
   // Predator, reproduction, lineage
   /** Body radius. */
   PRED_SIZE: 20,
-  /** Its body height is PRED_SIZE × PRED_DEPTH, on the scale of a fish's size × depth; it swallows only lower fish. */
+  /** Its body height is PRED_SIZE × PRED_DEPTH, on the scale of a fish's size × depth; the shallow one swallows only lower fish. */
   PRED_DEPTH: 0.5,
+  /** The deep predator's mouth is this many times its body height, so it swallows deeper fish. */
+  DEEP_MOUTH_MULT: 1.5,
   /** Cruise speed while patrolling, per tick. */
   PRED_PATROL_SPEED: 1.2,
   /** Strike speed, per tick; above the fastest fish. */
