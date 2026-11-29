@@ -141,7 +141,9 @@ export class World {
       this.field.cells.fill(perCell);
     } else {
       ({ tick: this.tick, nextId: this.nextId, extinct: this.extinct, eggs: this.eggs,
-        predators: this.predators, alarms: this.alarms, events: this.events, leaderHistory: this.leaderHistory } = from);
+        predators: this.predators, alarms: this.alarms, leaderHistory: this.leaderHistory } = from);
+      // Saves from before the split by sex count events for both sexes together; drop them.
+      if ('M' in from.events) this.events = from.events;
       this.rng = revive(from.rng, Rng);
       this.field = revive(from.field, FertilizerField);
       this.food = revive(from.food, FoodSystem);

@@ -344,3 +344,9 @@ test('a mating counts once for each sex', () => {
   expect(w.events.M.matings).toBeGreaterThan(0);
   expect(w.events.F.matings).toBe(w.events.M.matings);
 }, 30_000);
+
+test('a save with events not split by sex loads and steps', () => {
+  const save = structuredClone(new World(1).save());
+  (save as { events: unknown }).events = { lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 };
+  expect(() => new World(save).step()).not.toThrow();
+});
