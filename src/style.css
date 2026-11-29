@@ -31,6 +31,7 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
 .chart-val { color: #dfe; }
 .chart-row canvas { width: 100%; background: #0a1a23; border-radius: 3px; }
 .pattern-line { display: flex; align-items: center; gap: 6px; }
+.pattern-line canvas { width: auto; }
 [hidden] { display: none !important; }
 
 #arena { position: fixed; inset: 52px 0 0 0; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; box-sizing: border-box; color: #cde; font-size: 12px; overflow-y: auto; }
