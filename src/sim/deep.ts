@@ -6,6 +6,7 @@ import {
   type Predator, type PredatorAction, type PredatorController, type PredatorView,
 } from './predator';
 import type { Rng } from './rng';
+import { expressedColor, visibility } from './traits';
 
 /** The y of a predator lying on the floor. */
 const bottom = (p: Predator): number => CONFIG.TANK_H - CONFIG.SAND_H - p.size;
@@ -16,7 +17,7 @@ export function feelRange(speed: number, noise: number): number {
   return CONFIG.DEEP_SENSE_RADIUS * Math.min(1, speed / 4) * (1 - noise);
 }
 
-/** Hunts by the lateral line: lurks on the bottom and strikes a fish moving close above. */
+/** Hunts by the lateral line and by short sight: lurks on the bottom and strikes a fish moving or seen close above. */
 export class DeepAmbusher implements PredatorController {
   decide(p: Predator, view: PredatorView, rng: Rng): PredatorAction {
     switch (p.state) {
@@ -28,7 +29,7 @@ export class DeepAmbusher implements PredatorController {
   }
 
   /**
-   * Strikes the best felt fish in reach; remembers the strongest movement farther away,
+   * Strikes the best felt or seen fish in reach; remembers the strongest movement farther away,
    * and moves there when hungry and the wait has been too long.
    */
   private lurk(p: Predator, view: PredatorView, rng: Rng): PredatorAction {
@@ -44,7 +45,8 @@ export class DeepAmbusher implements PredatorController {
         if (d < 2 * felt && f.speed > strongest) { strongest = f.speed; p.memoryX = f.x; }
         continue;
       }
-      if (!hunting || d >= felt || !edible(p, f)) continue;
+      const seen = d < CONFIG.DEEP_SIGHT_RANGE * visibility(expressedColor(f.traits, f.sex), view.bg(f.x, f.y));
+      if (!hunting || (d >= felt && !seen) || !edible(p, f)) continue;
       const neighbours = fishNear(view, f, CONFIG.ODDITY_RADIUS);
       const oddity = speedOddity(f.speed, neighbours.map(n => n.speed));
       const score = targetScore(d, oddity, 1 / (1 + neighbours.length));

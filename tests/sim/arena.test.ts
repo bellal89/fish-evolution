@@ -39,7 +39,7 @@ test('both sides start the same for a seed, whatever the brains', () => {
   expect(b.food.plankton).toEqual(a.food.plankton);
   expect(b.food.rocks).toEqual(a.food.rocks);
   expect(b.predators).toEqual(a.predators);
-  expect(b.field.cells).toEqual(a.field.cells);
+  expect(b.food.fertilizer).toBe(a.food.fertilizer);
   expect(a.fish[0].genome).not.toBe(b.fish[0].genome);
   expect(a.fish[0].genome).not.toEqual(b.fish[0].genome);
 });

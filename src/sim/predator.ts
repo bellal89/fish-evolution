@@ -73,7 +73,7 @@ export function setState(p: Predator, state: PredatorState): void {
 
 /** Mouth height on the fish's size × depth scale: the body height, bigger for the deep kind. */
 export function mouthOf(p: Predator): number {
-  const body = CONFIG.PRED_SIZE * CONFIG.PRED_DEPTH;
+  const body = p.size * CONFIG.PRED_DEPTH;
   return p.kind === 'deep' ? body * CONFIG.DEEP_MOUTH_MULT : body;
 }
 

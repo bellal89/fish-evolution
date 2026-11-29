@@ -10,12 +10,16 @@ export interface Conditions {
   foodMul: number;
   mutationMul: number;
   pollutionMul: number;
+  /** Predator body size, as a multiple of PRED_SIZE; a bigger mouth swallows bigger fish. */
+  predatorSizeMul: number;
   preset: HabitatPreset;
 }
 
-export const DEFAULT_CONDITIONS: Conditions = { foodMul: 1, mutationMul: 1, pollutionMul: 1, preset: 'default' };
+export const DEFAULT_CONDITIONS: Conditions = { foodMul: 1, mutationMul: 1, pollutionMul: 1, predatorSizeMul: 1, preset: 'default' };
 
 export const MULS = [0.5, 1, 2, 4] as const;
+
+export const PRED_SIZE_MULS = [1, 1.5, 2] as const;
 
 /** Most predators of one kind the god can have at once. */
 export const MAX_PREDATORS_PER_KIND = 6;

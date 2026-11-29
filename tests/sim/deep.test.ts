@@ -68,10 +68,22 @@ test('it lurks on the bottom, strikes a fast fish passing above, and returns aft
   expect(lurking.every(l => l.speed === 0 && l.y === BOTTOM)).toBe(true);
 });
 
-test('a slow fish passing above is not struck', () => {
-  const p = lurker(300, 1);
-  new DeepAmbusher().decide(p, view([movingFish(1, 360, BOTTOM - 60, CONFIG.LATERAL_MIN_SPEED)]), new Rng(1));
-  expect([p.state, p.targetId]).toEqual(['lurk', null]);
+/** A slow fish in the bottom zone, about 63 px from a lurker at x 300, in a sand coat or a bright one. */
+function slowFish(coat: 'sand' | 'bright'): Fish {
+  const f = movingFish(1, 360, BOTTOM - 20, CONFIG.LATERAL_MIN_SPEED);
+  const sand = CONFIG.HABITATS.bottom;
+  f.traits.colorM = coat === 'sand'
+    ? { hue: sand.hue, hue2: sand.hue2, brightness: sand.brightness, pattern: sand.texture, patternCount: 3 }
+    : { hue: 0.6, hue2: 0.9, brightness: 1, pattern: 'bands', patternCount: 3 };
+  return f;
+}
+
+test('a slow fish passing above is struck only if its coat does not hide it on the sand', () => {
+  for (const [coat, struck] of [['sand', false], ['bright', true]] as const) {
+    const p = lurker(300, 1);
+    new DeepAmbusher().decide(p, view([slowFish(coat)]), new Rng(1));
+    expect(p.state === 'strike').toBe(struck);
+  }
 });
 
 test('a strike gives up after DEEP_STRIKE_TICKS', () => {
