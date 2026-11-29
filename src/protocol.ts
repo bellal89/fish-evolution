@@ -1,5 +1,6 @@
 // Plain data passed from the simulation (worker) to the UI.
 import type { Genome } from './neat/genome';
+import type { Conditions, GodEntry } from './sim/conditions';
 import type { Rock } from './sim/food';
 import type { PredatorKind } from './sim/hunt';
 import type { PredatorState } from './sim/predator';
@@ -55,6 +56,9 @@ export interface Snapshot {
   leaders: Record<Sex, { genome: Genome; living: number } | null>;
   /** Only when changed. */
   stats?: StatPoint[];
+  conditions: Conditions;
+  /** Only when changed. */
+  godLog?: GodEntry[];
 }
 
 export interface SelectedFish {

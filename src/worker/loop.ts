@@ -20,8 +20,8 @@ export class SimLoop {
   private speed: Speed = 1;
   private selectedId: number | null = null;
   private statsDirty = false;
-  /** Set by a god action; the snapshot reports the conditions while it is set. */
-  godDirty = false;
+  /** The god log goes out with the next snapshot after a god action, a load, a reset or an import. */
+  private godDirty = true;
   private debt = 0;
   private lastFrame: number | null = null;
   private lastPost = -Infinity;
@@ -56,6 +56,7 @@ export class SimLoop {
     this.stats.history = perSex(save.history);
     this.selectedId = null;
     this.statsDirty = true;
+    this.godDirty = true;
     this.debt = 0;
   }
 
@@ -72,6 +73,7 @@ export class SimLoop {
         this.stats = new Stats();
         this.selectedId = null;
         this.statsDirty = true;
+        this.godDirty = true;
         this.debt = 0;
         break;
       case 'arenaOpen': {
@@ -128,8 +130,14 @@ export class SimLoop {
     }
     this.advance(elapsed, this.speed, () => this.stepMain(), () => this.world.extinct);
     if (post) {
-      this.post({ type: 'snapshot', snap: makeSnapshot(this.world, this.selectedId, this.statsDirty ? this.stats.history : undefined) });
+      this.post({ type: 'snapshot', snap: makeSnapshot(
+        this.world,
+        this.selectedId,
+        this.statsDirty ? this.stats.history : undefined,
+        this.godDirty ? this.world.godLog : undefined,
+      ) });
       this.statsDirty = false;
+      this.godDirty = false;
     }
   }
 
