@@ -62,7 +62,7 @@ export function mountArena(root: HTMLElement, send: (m: ToWorker) => void): { up
       const dpr = tank.width / tank.clientWidth;
       const r = tank.getBoundingClientRect();
       const p = screenToWorld(view, (e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
-      send({ type: 'arenaSelect', side, id: pickFish(last.sides[side].scene.fish, p.x, p.y) });
+      send({ type: 'arenaSelect', side, id: pickFish(last.sides[side].scene.fish, p.x, p.y, CONFIG.PICK_RADIUS * dpr / view.scale) });
     });
 
     return {
