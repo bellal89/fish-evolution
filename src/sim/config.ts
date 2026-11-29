@@ -291,7 +291,7 @@ export const CONFIG = {
   HUE_BINS: 24,
 
   // UI
-  /** Radius in px for picking a fish with a click. */
+  /** Radius in CSS px on screen for picking a fish with a click or a tap. */
   PICK_RADIUS: 20,
 
   // Worker loop

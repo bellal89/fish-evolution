@@ -1,6 +1,7 @@
-html, body { margin: 0; height: 100%; background: #0b1820; overflow: hidden; font-family: system-ui, sans-serif; }
-#tank { position: fixed; left: 0; top: 0; width: calc(100vw - 440px); height: 100vh; display: block; }
-#bar { position: fixed; top: 10px; left: 10px; display: flex; gap: 6px; }
+:root { --side: 440px; }
+html, body { margin: 0; height: 100%; background: #0b1820; overflow: hidden; font-family: system-ui, sans-serif; touch-action: manipulation; }
+#tank { position: fixed; left: 0; top: 0; width: calc(100vw - var(--side)); height: 100vh; display: block; }
+#bar { position: fixed; top: 10px; left: 10px; max-width: calc(100vw - var(--side) - 20px); display: flex; flex-wrap: wrap; gap: 6px; }
 #bar button, .tabs button { color: #dfe; border: 1px solid #3a5868; border-radius: 6px; cursor: pointer; }
 #bar button { background: rgba(10,25,35,0.75); padding: 6px 10px; }
 #bar button[data-act="restart"] { margin-left: 18px; }
@@ -11,7 +12,7 @@ html, body { margin: 0; height: 100%; background: #0b1820; overflow: hidden; fon
 #extinct[hidden] { display: none; }
 #extinct button { font-size: 16px; }
 
-#side { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; box-sizing: border-box; padding: 10px; overflow-y: auto; background: #0e222d; border-left: 1px solid #28424f; color: #cde; font-size: 12px; }
+#side { position: fixed; right: 0; top: 0; bottom: 0; width: var(--side); box-sizing: border-box; padding: 10px; overflow-y: auto; background: #0e222d; border-left: 1px solid #28424f; color: #cde; font-size: 12px; }
 #side canvas { display: block; }
 .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
 .tabs button { background: #12303d; padding: 4px 10px; }
@@ -35,7 +36,7 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
 [hidden] { display: none !important; }
 
 #arena { position: fixed; inset: 52px 0 0 0; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; box-sizing: border-box; color: #cde; font-size: 12px; overflow-y: auto; }
-.arena-bar { display: flex; gap: 6px; }
+.arena-bar { display: flex; flex-wrap: wrap; gap: 6px; }
 .arena-bar button, .picker button { color: #dfe; background: rgba(10,25,35,0.75); border: 1px solid #3a5868; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
 .arena-bar button:hover, .picker button:hover:enabled { background: rgba(30,60,75,0.9); }
 .arena-bar button.active { background: #2f6f8a; border-color: #7fc4de; }
@@ -59,3 +60,24 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
 .god-row button:disabled { opacity: 0.4; cursor: default; }
 .god-row b { min-width: 1.5em; text-align: center; }
 .god-log { color: #8ab; font-size: 12px; }
+
+/* Touch screens: bigger targets. */
+@media (pointer: coarse) {
+  #bar button, .arena-bar button, .picker button, .tabs button, .god-row button { min-height: 36px; min-width: 40px; }
+}
+/* Phone held sideways: a narrower side panel leaves the tank more room. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --side: 300px; }
+}
+/* Upright screen: bar, tank and side panel stack and the page scrolls. */
+@media (orientation: portrait) {
+  html, body { height: auto; overflow: auto; }
+  #app { display: flex; flex-direction: column; }
+  #bar { order: -1; position: static; max-width: none; padding: 8px; }
+  #tank { position: static; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  #side { position: static; width: 100%; border-left: none; border-top: 1px solid #28424f; }
+  #arena { position: static; }
+  .halves { flex-direction: column; }
+  .arena-tank { height: auto; aspect-ratio: 16 / 9; }
+  .half canvas.brain { width: 100%; height: auto; }
+}

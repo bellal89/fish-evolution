@@ -94,7 +94,7 @@ canvas.addEventListener('click', e => {
   const dpr = canvas.width / canvas.clientWidth;
   const r = canvas.getBoundingClientRect();
   const p = screenToWorld(view, (e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
-  send({ type: 'select', id: pickFish(snap.fish, p.x, p.y) });
+  send({ type: 'select', id: pickFish(snap.fish, p.x, p.y, view.scale / dpr) });
 });
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') send({ type: 'select', id: null });
