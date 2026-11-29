@@ -35,7 +35,7 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
 [hidden] { display: none !important; }
 
 #arena { position: fixed; inset: 52px 0 0 0; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; box-sizing: border-box; color: #cde; font-size: 12px; overflow-y: auto; }
-.arena-bar { display: flex; gap: 6px; }
+.arena-bar { display: flex; flex-wrap: wrap; gap: 6px; }
 .arena-bar button, .picker button { color: #dfe; background: rgba(10,25,35,0.75); border: 1px solid #3a5868; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
 .arena-bar button:hover, .picker button:hover:enabled { background: rgba(30,60,75,0.9); }
 .arena-bar button.active { background: #2f6f8a; border-color: #7fc4de; }
@@ -65,13 +65,10 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
   html, body { height: auto; overflow: auto; }
   #app { display: flex; flex-direction: column; }
   #bar { order: -1; position: static; max-width: none; padding: 8px; }
-  #bar button[data-act="restart"] { margin-left: 0; }
   #tank { position: static; width: 100%; height: auto; aspect-ratio: 16 / 9; }
-  #side { position: static; width: 100%; overflow: visible; border-left: none; border-top: 1px solid #28424f; }
-  #arena { position: static; overflow: visible; }
-  .arena-bar { flex-wrap: wrap; }
-  .arena-bar [data-act="new"], .arena-bar label { margin: 0; }
+  #side { position: static; width: 100%; border-left: none; border-top: 1px solid #28424f; }
+  #arena { position: static; }
   .halves { flex-direction: column; }
   .arena-tank { height: auto; aspect-ratio: 16 / 9; }
-  .half canvas.brain { width: 100%; height: auto; min-height: 0; }
+  .half canvas.brain { width: 100%; height: auto; }
 }

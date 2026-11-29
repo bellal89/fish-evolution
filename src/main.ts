@@ -1,6 +1,5 @@
 import './style.css';
 import type { FromWorker, Snapshot, ToWorker } from './protocol';
-import { CONFIG } from './sim/config';
 import { mountArena } from './ui/arena';
 import { mountCharts } from './ui/charts';
 import { mountControls, simTime } from './ui/controls';
@@ -84,7 +83,7 @@ canvas.addEventListener('click', e => {
   const dpr = canvas.width / canvas.clientWidth;
   const r = canvas.getBoundingClientRect();
   const p = screenToWorld(view, (e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr);
-  send({ type: 'select', id: pickFish(snap.fish, p.x, p.y, CONFIG.PICK_RADIUS * dpr / view.scale) });
+  send({ type: 'select', id: pickFish(snap.fish, p.x, p.y, view.scale / dpr) });
 });
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') send({ type: 'select', id: null });
