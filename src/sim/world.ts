@@ -150,7 +150,7 @@ export class World {
       food: this.foodGrid, dirt: this.dirtGrid, fish: this.fishGrid, predators: this.predators, alarms: this.alarms,
       tick: 0, bg: makeBackground(this.food.rocks), tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
     };
-    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg, tick: 0 };
+    this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg };
   }
 
   save(): WorldSave {
@@ -176,7 +176,7 @@ export class World {
     this.stepPredators();
     this.hatchEggs();
     this.removeDead();
-    this.food.step(this.field, this.rng, this.tick);
+    this.food.step(this.field, this.rng);
     this.field.diffuse(CONFIG.FERT_DIFFUSION);
     this.tick++;
     if (this.tick % CONFIG.LEADER_SNAPSHOT_TICKS === 0) this.storeLeader();
@@ -205,7 +205,6 @@ export class World {
     this.senseCtx.alarms = this.alarms = this.alarms.filter(a => this.tick - a.tick < CONFIG.ALARM_TICKS);
     this.senseCtx.tick = this.tick;
     this.predView.eggs = this.eggs;
-    this.predView.tick = this.tick;
   }
 
   private stepFish(): void {

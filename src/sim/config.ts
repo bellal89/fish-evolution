@@ -107,16 +107,12 @@ export const CONFIG = {
   /** Fraction of local fertilizer converted to algae biomass per tick. */
   ALGAE_GROWTH: 0.002,
   PLANKTON_TRIES: 110,
-  /** One full sweep of the light spot, left to right and back (2 sim minutes). */
-  LIGHT_PERIOD_TICKS: 7200,
-  /** Distance from the spot center at which light falls to 1/e. */
-  LIGHT_SPOT_WIDTH: 300,
   /** Fraction of the light lost from the surface to the sand. */
   LIGHT_DEPTH_FADE: 0.7,
   /** Local fertilizer needed before plankton can spawn. */
   PLANKTON_FERT_MIN: 0.5,
   PLANKTON_AMOUNT: 2,
-  /** Spawn chance is the light raised to this power, so plankton crowds the center of the spot. */
+  /** Spawn chance is the light raised to this power, so plankton crowds the surface. */
   PLANKTON_LIGHT_POWER: 3,
   PLANKTON_MAX: 400,
   /** Chance per tick that plankton in full darkness dies and dissolves. */

@@ -16,9 +16,8 @@ const rng = new Rng(4);
 const tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
 const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker);
 const bg = makeBackground([]);
-/** The light spot is centered on x = 800 at this tick and on the left wall at tick 0. */
-const LIT = CONFIG.LIGHT_PERIOD_TICKS / 4;
-const FISH_X = W / 2, Y = 100;
+const WATER_H = H - CONFIG.SAND_H;
+const FISH_X = W / 2, Y = 20;
 
 function conspicuousFish(id: number, x: number, y: number): Fish {
   const traits = randomTraits(new Rng(id));
@@ -30,10 +29,10 @@ function conspicuousFish(id: number, x: number, y: number): Fish {
   return createFish(id, x, y, 'M', traits, genome, 50, null);
 }
 
-function view(fish: Fish[], tick = LIT, eggs: Egg[] = []): PredatorView {
+function view(fish: Fish[], eggs: Egg[] = []): PredatorView {
   const grid = new SpatialGrid<Fish>(100, W, H);
   for (const f of fish) grid.insert(f);
-  return { fish: grid, eggs, bg, tick };
+  return { fish: grid, eggs, bg };
 }
 
 /** A predator `d` px left of the fish, facing it. */
@@ -73,12 +72,14 @@ test('a hungry predator stalks below the lateral-line threshold, then strikes in
 
 test('shade shrinks the spotting range', () => {
   const f = conspicuousFish(1, FISH_X, Y);
-  // This fish is seen from about 300 px under the light, 110 px in the shade.
+  // This fish is seen from about 300 px near the surface, 110 px deep in the shade.
   const lit = hunter(280, 1);
-  new ShallowHunter().decide(lit, view([f], LIT), new Rng(1));
+  new ShallowHunter().decide(lit, view([f]), new Rng(1));
   expect(lit.state).toBe('stalk');
-  const shaded = hunter(280, 1);
-  new ShallowHunter().decide(shaded, view([f], 0), new Rng(1));
+  const deepFish = conspicuousFish(1, FISH_X, WATER_H - 100);
+  const shaded = createPredator('shallow', FISH_X - 280, WATER_H - 100, 0);
+  shaded.hunger = 1;
+  new ShallowHunter().decide(shaded, view([deepFish]), new Rng(1));
   expect(shaded.state).toBe('patrol');
 });
 
@@ -86,9 +87,11 @@ test('it loses a stalked fish it can no longer see and does not count an attack'
   const p = hunter(280, 1);
   const f = conspicuousFish(1, FISH_X, Y);
   const ctl = new ShallowHunter(), r = new Rng(1);
-  ctl.decide(p, view([f], LIT), r);
+  ctl.decide(p, view([f]), r);
   expect(p.state).toBe('stalk');
-  ctl.decide(p, view([f], 0), r); // The light moved away.
+  f.y = WATER_H - 100; // The fish dived into the dark.
+  p.y = f.y; // The predator follows it down, still 280 px away.
+  ctl.decide(p, view([f]), r);
   expect([p.state, p.targetId]).toEqual(['patrol', null]);
 });
 
@@ -173,16 +176,19 @@ test('it ignores fish outside its view cone', () => {
 test('with no fish in sight it steers only to a touching egg', () => {
   const p = createPredator('shallow', FISH_X, Y, 0);
   const turnFor = (dy: number) =>
-    new ShallowHunter().decide(p, view([], LIT, [{ id: 9, x: FISH_X, y: Y + dy, energy: 5 } as Egg]), new Rng(1)).turn;
+    new ShallowHunter().decide(p, view([], [{ id: 9, x: FISH_X, y: Y + dy, energy: 5 } as Egg]), new Rng(1)).turn;
   expect(turnFor(p.size)).toBe(1);
   expect(Math.abs(turnFor(p.size + 100))).toBeLessThanOrEqual(CONFIG.PRED_WANDER_TURN);
 });
 
-test('patrol drifts toward the light spot', () => {
-  // Deep and far right of the spot at tick 0, heading up: the bias turns it left (negative).
-  const p = createPredator('shallow', W - 100, H - CONFIG.SAND_H - 100, -Math.PI / 2);
-  const ctl = new ShallowHunter(), r = new Rng(1);
-  let sum = 0;
-  for (let i = 0; i < 200; i++) sum += ctl.decide(p, view([], 0), r).turn;
-  expect(sum / 200).toBeLessThan(-0.05);
+test('patrol drifts up from deep water', () => {
+  const meanTurn = (y: number) => {
+    const p = createPredator('shallow', W / 2, y, 0);
+    const ctl = new ShallowHunter(), r = new Rng(1);
+    let sum = 0;
+    for (let i = 0; i < 200; i++) sum += ctl.decide(p, view([]), r).turn;
+    return sum / 200;
+  };
+  expect(meanTurn(WATER_H - 100)).toBeLessThan(-0.05);
+  expect(Math.abs(meanTurn(0.2 * WATER_H))).toBeLessThan(0.05);
 });

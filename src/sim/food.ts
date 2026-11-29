@@ -70,10 +70,10 @@ export class FoodSystem {
     }
   }
 
-  step(field: FertilizerField, rng: Rng, tick: number): void {
+  step(field: FertilizerField, rng: Rng): void {
     this.growAlgae(field);
-    this.spawnPlankton(field, rng, tick);
-    this.dieInDark(field, rng, tick);
+    this.spawnPlankton(field, rng);
+    this.dieInDark(field, rng);
     this.movePlankton(rng);
     this.moveWaste(field);
     this.moveBodies(field);
@@ -86,21 +86,21 @@ export class FoodSystem {
     }
   }
 
-  /** Plankton spawns where there is fertilizer, mostly near the center of the light spot. */
-  private spawnPlankton(field: FertilizerField, rng: Rng, tick: number): void {
+  /** Plankton spawns where there is fertilizer, mostly near the surface, where the light is strong. */
+  private spawnPlankton(field: FertilizerField, rng: Rng): void {
     for (let i = 0; i < CONFIG.PLANKTON_TRIES; i++) {
       if (this.plankton.length >= CONFIG.PLANKTON_MAX) return;
       const x = rng.range(0, this.w), y = rng.range(0, this.floorY);
-      if (field.at(x, y) <= CONFIG.PLANKTON_FERT_MIN || !rng.chance(lightAt(x, y, tick) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
+      if (field.at(x, y) <= CONFIG.PLANKTON_FERT_MIN || !rng.chance(lightAt(y) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
       const amount = field.take(x, y, CONFIG.PLANKTON_AMOUNT);
       this.plankton.push({ x, y, vx: 0, vy: 0, amount });
     }
   }
 
   /** Plankton dies off where the light is weak and dissolves into the field. */
-  private dieInDark(field: FertilizerField, rng: Rng, tick: number): void {
+  private dieInDark(field: FertilizerField, rng: Rng): void {
     this.plankton = this.plankton.filter(p => {
-      if (!rng.chance(CONFIG.PLANKTON_DARK_DEATH * (1 - lightAt(p.x, p.y, tick)))) return true;
+      if (!rng.chance(CONFIG.PLANKTON_DARK_DEATH * (1 - lightAt(p.y)))) return true;
       field.add(p.x, p.y, p.amount);
       return false;
     });

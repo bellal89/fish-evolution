@@ -46,7 +46,6 @@ export interface PredatorView {
   fish: SpatialGrid<Fish>;
   eggs: Egg[];
   bg(x: number, y: number): Background;
-  tick: number;
 }
 
 /** Seam where a learned predator brain can replace the script. */
