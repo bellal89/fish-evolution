@@ -422,8 +422,14 @@ describe('god', () => {
     w.god({ kind: 'mutation', mul: 0.5 });
     w.god({ kind: 'mutation', mul: 0.5 });
     w.god({ kind: 'pollution', mul: 4 });
+    const { senseCtx, predView } = w as unknown as { senseCtx: { bg: Bg }; predView: { bg: Bg } };
+    type Bg = (x: number, y: number) => { hue: number };
+    const bottomY = CONFIG.TANK_H - 1;
+    const before = senseCtx.bg(10, bottomY).hue;
     w.god({ kind: 'preset', preset: 'redBottom' });
     w.god({ kind: 'preset', preset: 'redBottom' });
+    expect(senseCtx.bg(10, bottomY).hue).not.toBe(before);
+    expect(predView.bg).toBe(senseCtx.bg);
     expect(w.godLog.map(e => e.label)).toEqual(['mutations \u00d70.5', 'pollution \u00d74', 'habitat: Red bottom']);
     expect(w.conditions).toEqual({ foodMul: 1, mutationMul: 0.5, pollutionMul: 4, preset: 'redBottom' });
   });
