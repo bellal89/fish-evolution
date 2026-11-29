@@ -20,6 +20,8 @@ export class SimLoop {
   private speed: Speed = 1;
   private selectedId: number | null = null;
   private statsDirty = false;
+  /** Set by a god action; the snapshot reports the conditions while it is set. */
+  godDirty = false;
   private debt = 0;
   private lastFrame: number | null = null;
   private lastPost = -Infinity;
@@ -61,6 +63,10 @@ export class SimLoop {
     switch (msg.type) {
       case 'speed': this.speed = msg.speed; break;
       case 'select': this.selectedId = msg.id; break;
+      case 'god':
+        this.world.god(msg.action);
+        this.godDirty = true;
+        break;
       case 'reset':
         this.world = new World(msg.seed);
         this.stats = new Stats();

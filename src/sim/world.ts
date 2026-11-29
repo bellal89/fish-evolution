@@ -4,7 +4,9 @@ import { CONFIG } from './config';
 import {
   advanceAge, applyOutputs, createFish, excrete, isDead, maxEnergy, payCost, updateReady, wasteHarm, type Fish,
 } from './fish';
-import { DEFAULT_CONDITIONS, PRESETS, type Conditions, type GodEntry } from './conditions';
+import {
+  DEFAULT_CONDITIONS, MAX_PREDATORS_PER_KIND, PRESETS, type Conditions, type GodEntry, type HabitatPreset,
+} from './conditions';
 import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
@@ -29,6 +31,11 @@ export interface SexEvents {
   attacks: number;
   foodEaten: number;
 }
+
+export type GodAction =
+  | { kind: 'predator'; pred: PredatorKind; delta: 1 | -1 }
+  | { kind: 'food' | 'mutation' | 'pollution'; mul: number }
+  | { kind: 'preset'; preset: HabitatPreset };
 
 export type WorldEvents = Record<Sex, SexEvents>;
 
@@ -130,19 +137,8 @@ export class World {
         this.fish.push(f);
         this.lineage.born(f.id, null, genome, traits, f.sex);
       }
-      for (let i = 0; i < (arena ? arena.shallow : 1); i++) {
-        this.predators.push(createPredator(
-          'shallow',
-          this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE),
-          this.rng.range(CONFIG.PRED_SIZE, waterH - CONFIG.PRED_SIZE),
-          this.rng.range(-Math.PI, Math.PI),
-        ));
-      }
-      // The deep predator lies on the bottom, level.
-      for (let i = 0; i < (arena ? arena.deep : 1); i++) {
-        const x = this.rng.range(CONFIG.PRED_SIZE, w - CONFIG.PRED_SIZE);
-        this.predators.push(createPredator('deep', x, waterH - CONFIG.PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
-      }
+      for (let i = 0; i < (arena ? arena.shallow : 1); i++) this.spawnPredator('shallow');
+      for (let i = 0; i < (arena ? arena.deep : 1); i++) this.spawnPredator('deep');
 
       // Whatever the fish and the initial algae do not hold starts as fertilizer, spread evenly.
       const fishEnergy = this.fish.length * CONFIG.INITIAL_FISH_ENERGY;
@@ -175,6 +171,80 @@ export class World {
     return makeBackground(this.food.rocks, PRESETS[this.conditions.preset].habitats);
   }
 
+  /** A shallow predator starts anywhere in the water; the deep one lies on the bottom, level. */
+  private spawnPredator(kind: PredatorKind): void {
+    const { TANK_W: w, TANK_H: h, PRED_SIZE } = CONFIG;
+    const waterH = h - CONFIG.SAND_H;
+    this.predators.push(kind === 'shallow'
+      ? createPredator('shallow', this.rng.range(PRED_SIZE, w - PRED_SIZE), this.rng.range(PRED_SIZE, waterH - PRED_SIZE), this.rng.range(-Math.PI, Math.PI))
+      : createPredator('deep', this.rng.range(PRED_SIZE, w - PRED_SIZE), waterH - PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
+  }
+
+  /** Changes the conditions of the main world. A no-op (the same value, no predator to remove or room for one) is not logged. */
+  god(action: GodAction): void {
+    if (this.arena) return;
+    let label: string;
+    switch (action.kind) {
+      case 'predator': {
+        const ofKind = this.predators.filter(p => p.kind === action.pred);
+        if (action.delta > 0) {
+          if (ofKind.length >= MAX_PREDATORS_PER_KIND) return;
+          this.spawnPredator(action.pred);
+          label = `+1 ${action.pred}`;
+        } else {
+          const last = ofKind.at(-1);
+          if (!last) return;
+          this.predators.splice(this.predators.lastIndexOf(last), 1);
+          if (last.gut > 0) this.food.addWaste(last.x, last.y, last.gut);
+          label = `\u22121 ${action.pred}`;
+        }
+        break;
+      }
+      case 'food': {
+        if (action.mul === this.conditions.foodMul) return;
+        const delta = CONFIG.TOTAL_NUTRIENTS * (action.mul - this.conditions.foodMul);
+        if (delta < 0) this.nutrientDebt -= delta;
+        else {
+          const cancelled = Math.min(this.nutrientDebt, delta);
+          this.nutrientDebt -= cancelled;
+          const perCell = (delta - cancelled) / this.field.cells.length;
+          for (let i = 0; i < this.field.cells.length; i++) this.field.cells[i] += perCell;
+        }
+        this.conditions.foodMul = action.mul;
+        label = `food \u00d7${action.mul}`;
+        break;
+      }
+      case 'mutation':
+        if (action.mul === this.conditions.mutationMul) return;
+        this.conditions.mutationMul = action.mul;
+        label = `mutations \u00d7${action.mul}`;
+        break;
+      case 'pollution':
+        if (action.mul === this.conditions.pollutionMul) return;
+        this.conditions.pollutionMul = action.mul;
+        label = `pollution \u00d7${action.mul}`;
+        break;
+      case 'preset':
+        if (action.preset === this.conditions.preset) return;
+        this.conditions.preset = action.preset;
+        this.senseCtx.bg = this.predView.bg = this.background();
+        label = `habitat: ${PRESETS[action.preset].label}`;
+        break;
+    }
+    this.godLog.push({ tick: this.tick, label });
+  }
+
+  /** Pays the nutrient debt from the fertilizer, taking from each cell in proportion to what it holds, so none goes below 0. */
+  private payDebt(): void {
+    const cells = this.field.cells;
+    const total = this.field.total();
+    const pay = Math.min(this.nutrientDebt, total);
+    if (pay <= 0) return;
+    const share = pay / total;
+    for (let i = 0; i < cells.length; i++) cells[i] -= cells[i] * share;
+    this.nutrientDebt -= pay;
+  }
+
   save(): WorldSave {
     const {
       tick, nextId, extinct, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory,
@@ -205,6 +275,7 @@ export class World {
     this.hatchEggs();
     this.removeDead();
     this.food.step(this.field, this.rng);
+    if (this.nutrientDebt > 0) this.payDebt();
     this.field.diffuse(CONFIG.FERT_DIFFUSION);
     this.tick++;
     if (this.tick % CONFIG.LEADER_SNAPSHOT_TICKS === 0) this.storeLeader();

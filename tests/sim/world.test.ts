@@ -1,9 +1,10 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { maxEnergy } from '../../src/sim/fish';
 import { afterMeal, type PredatorKind } from '../../src/sim/hunt';
 import type { Predator } from '../../src/sim/predator';
 import { INPUT_LABELS } from '../../src/sim/senses';
+import { MAX_PREDATORS_PER_KIND, DEFAULT_CONDITIONS } from '../../src/sim/conditions';
 import { World } from '../../src/sim/world';
 
 const drift = (w: World, t0: number) => Math.abs(w.totalNutrients() - t0) / t0;
@@ -366,4 +367,96 @@ test('a save with events not split by sex loads and steps', () => {
   const save = structuredClone(new World(1).save());
   (save as { events: unknown }).events = { lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 };
   expect(() => new World(save).step()).not.toThrow();
+});
+
+describe('god', () => {
+  const count = (w: World, kind: PredatorKind) => w.predators.filter(p => p.kind === kind).length;
+
+  test('+1 shallow adds one and logs it; at the maximum it is a no-op', () => {
+    const w = new World(1);
+    w.god({ kind: 'predator', pred: 'shallow', delta: 1 });
+    expect(count(w, 'shallow')).toBe(2);
+    expect(w.godLog.map(e => e.label)).toEqual(['+1 shallow']);
+    for (let i = 0; i < 10; i++) w.god({ kind: 'predator', pred: 'shallow', delta: 1 });
+    expect(count(w, 'shallow')).toBe(MAX_PREDATORS_PER_KIND);
+    expect(w.godLog).toHaveLength(MAX_PREDATORS_PER_KIND - 1);
+  });
+
+  test('\u22121 deep at 0 is a no-op and not logged', () => {
+    const w = new World(1);
+    w.god({ kind: 'predator', pred: 'deep', delta: -1 });
+    expect(count(w, 'deep')).toBe(0);
+    w.god({ kind: 'predator', pred: 'deep', delta: -1 });
+    expect(w.godLog).toEqual([{ tick: 0, label: '\u22121 deep' }]);
+  });
+
+  test('removing a predator keeps the nutrient total', () => {
+    const w = new World(1);
+    for (let i = 0; i < 300; i++) w.step();
+    w.predators[0].gut = 3;
+    const before = w.totalNutrients();
+    w.god({ kind: 'predator', pred: w.predators[0].kind, delta: -1 });
+    expect(Math.abs(w.totalNutrients() - before)).toBeLessThan(1e-6);
+  });
+
+  test('food x2 raises the total by TOTAL_NUTRIENTS at once', () => {
+    const w = new World(1);
+    const before = w.totalNutrients();
+    w.god({ kind: 'food', mul: 2 });
+    expect(w.totalNutrients() - before).toBeCloseTo(CONFIG.TOTAL_NUTRIENTS, 6);
+    expect(w.godLog.at(-1)!.label).toBe('food \u00d72');
+  });
+
+  test('food x0.5 converges to half and never goes negative', () => {
+    const w = new World(1);
+    w.god({ kind: 'food', mul: 0.5 });
+    for (let i = 0; i < 3000; i++) {
+      w.step();
+      for (const c of w.field.cells) expect(c).toBeGreaterThanOrEqual(0);
+    }
+    expect(Math.abs(w.totalNutrients() - 0.5 * CONFIG.TOTAL_NUTRIENTS)).toBeLessThan(0.01 * CONFIG.TOTAL_NUTRIENTS * 0.5);
+  }, 30_000);
+
+  test('mutation and pollution multipliers and the preset are logged; the same value again is not', () => {
+    const w = new World(1);
+    w.god({ kind: 'mutation', mul: 0.5 });
+    w.god({ kind: 'mutation', mul: 0.5 });
+    w.god({ kind: 'pollution', mul: 4 });
+    w.god({ kind: 'preset', preset: 'redBottom' });
+    w.god({ kind: 'preset', preset: 'redBottom' });
+    expect(w.godLog.map(e => e.label)).toEqual(['mutations \u00d70.5', 'pollution \u00d74', 'habitat: Red bottom']);
+    expect(w.conditions).toEqual({ foodMul: 1, mutationMul: 0.5, pollutionMul: 4, preset: 'redBottom' });
+  });
+
+  test('a world saved without conditions loads with defaults and keeps its fish', () => {
+    const w = new World(1);
+    for (let i = 0; i < 50; i++) w.step();
+    const save = w.save();
+    delete save.conditions;
+    delete save.godLog;
+    delete save.nutrientDebt;
+    const loaded = new World(save);
+    expect(loaded.conditions).toEqual(DEFAULT_CONDITIONS);
+    expect(loaded.godLog).toEqual([]);
+    expect(loaded.nutrientDebt).toBe(0);
+    expect(loaded.fish.length).toBe(w.fish.length);
+  });
+
+  test('conditions survive save and load', () => {
+    const w = new World(1);
+    w.god({ kind: 'food', mul: 0.5 });
+    w.god({ kind: 'preset', preset: 'darkWater' });
+    const loaded = new World(structuredClone(w.save()));
+    expect(loaded.conditions).toEqual(w.conditions);
+    expect(loaded.godLog).toEqual(w.godLog);
+    expect(loaded.nutrientDebt).toBe(w.nutrientDebt);
+  });
+
+  test('an arena world ignores god actions', () => {
+    const src = new World(1);
+    const w = new World(2, { traits: src.fish[0].traits, genome: src.fish[0].genome, count: 2, shallow: 1, deep: 1 });
+    w.god({ kind: 'food', mul: 2 });
+    expect(w.conditions).toEqual(DEFAULT_CONDITIONS);
+    expect(w.godLog).toEqual([]);
+  });
 });

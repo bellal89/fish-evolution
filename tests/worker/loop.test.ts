@@ -301,3 +301,9 @@ test('an old flat history is dropped on load', () => {
   loop.frame(0);
   expect(snaps().at(-1)!.stats).toEqual([]);
 });
+
+test('a god message reaches the world', () => {
+  const { loop } = setup();
+  loop.handle({ type: 'god', action: { kind: 'mutation', mul: 2 } });
+  expect(loop.save().world.conditions!.mutationMul).toBe(2);
+});

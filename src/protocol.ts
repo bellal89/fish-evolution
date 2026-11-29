@@ -3,6 +3,7 @@ import type { Genome } from './neat/genome';
 import type { Rock } from './sim/food';
 import type { PredatorKind } from './sim/hunt';
 import type { PredatorState } from './sim/predator';
+import type { GodAction } from './sim/world';
 import type { StatPoint } from './sim/stats';
 import type { ColorGenes, Sex, Traits } from './sim/traits';
 
@@ -132,7 +133,9 @@ export type ToWorker =
   /** Send the main world as a file. */
   | { type: 'export' }
   /** Replace the main world with the world in a file. */
-  | { type: 'import'; data: ArrayBuffer };
+  | { type: 'import'; data: ArrayBuffer }
+  /** A god action on the main world. */
+  | { type: 'god'; action: GodAction };
 
 /** While the arena is open, the worker sends arena messages instead of snapshots. */
 export type FromWorker =
