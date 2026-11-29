@@ -492,6 +492,9 @@ test('predator size ×2 grows every predator and its mouth, new ones too; the sa
   expect(w.predators.at(-1)!.size).toBe(2 * CONFIG.PRED_SIZE);
   w.god({ kind: 'predatorSize', mul: 2 });
   expect(w.godLog.map(e => e.label)).toEqual(['predator size ×2', '+1 deep']);
+  w.god({ kind: 'predatorSize', mul: 1 });
+  const deep = w.predators.filter(p => p.kind === 'deep' && p.state === 'lurk');
+  expect(deep.map(p => p.y)).toEqual(deep.map(() => CONFIG.TANK_H - CONFIG.SAND_H - CONFIG.PRED_SIZE));
   const old = structuredClone(w.save());
   delete (old.conditions as Partial<typeof old.conditions>)!.predatorSizeMul;
   expect(new World(old).conditions.predatorSizeMul).toBe(1);

@@ -225,7 +225,11 @@ export class World {
       case 'predatorSize':
         if (action.mul === this.conditions.predatorSizeMul) return;
         this.conditions.predatorSizeMul = action.mul;
-        for (const p of this.predators) p.size = CONFIG.PRED_SIZE * action.mul;
+        for (const p of this.predators) {
+          p.size = CONFIG.PRED_SIZE * action.mul;
+          // A lurking deep predator lies on the bottom, which moves with its size.
+          if (p.kind === 'deep' && p.state === 'lurk') p.y = CONFIG.TANK_H - CONFIG.SAND_H - p.size;
+        }
         label = `predator size ×${action.mul}`;
         break;
       case 'preset':
