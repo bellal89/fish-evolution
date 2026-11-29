@@ -1,5 +1,5 @@
 import type { Snapshot, ToWorker } from '../protocol';
-import { MAX_PREDATORS_PER_KIND, MULS, PRESETS, type Conditions, type GodEntry, type HabitatPreset } from '../sim/conditions';
+import { MAX_PREDATORS_PER_KIND, MULS, PRESETS, type Conditions, type HabitatPreset } from '../sim/conditions';
 import type { PredatorKind } from '../sim/hunt';
 import { simTime } from './controls';
 
@@ -30,9 +30,10 @@ function row(root: HTMLElement, label: string): HTMLElement {
   el.className = 'god-row';
   const name = document.createElement('span');
   name.textContent = label;
-  el.append(name);
+  const controls = document.createElement('div');
+  el.append(name, controls);
   root.append(el);
-  return el;
+  return controls;
 }
 
 export function mountGod(root: HTMLElement, send: (m: ToWorker) => void): God {
@@ -68,7 +69,6 @@ export function mountGod(root: HTMLElement, send: (m: ToWorker) => void): God {
   const log = document.createElement('div');
   log.className = 'god-log';
   root.append(section, log);
-  let entries: GodEntry[] = [];
 
   return {
     update(snap) {
@@ -83,8 +83,7 @@ export function mountGod(root: HTMLElement, send: (m: ToWorker) => void): God {
       }
       for (const { preset, b } of presets) b.classList.toggle('active', snap.conditions.preset === preset);
       if (snap.godLog) {
-        entries = snap.godLog;
-        log.replaceChildren(...entries.slice(-LOG_LINES).reverse().map(e => {
+        log.replaceChildren(...snap.godLog.slice(-LOG_LINES).reverse().map(e => {
           const line = document.createElement('div');
           line.textContent = `${simTime(e.tick)} ${e.label}`;
           return line;
