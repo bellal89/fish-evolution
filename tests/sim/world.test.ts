@@ -77,9 +77,10 @@ test('a hungry predator strikes and eats a touching fish, stops the strike and a
   const { w, f, g, p } = encounter(1);
   expect(w.fish).toEqual([g]);
   expect(w.food.bodies).toEqual([]); // An eaten fish leaves no body.
-  expect(w.events.attacks).toBe(1);
-  expect(w.events.escapes).toBe(0);
-  expect(w.events.lifespansOfDead).toEqual([1]);
+  expect(w.events.M.attacks).toBe(1); // f, the target, is male
+  expect(w.events.M.escapes).toBe(0);
+  expect(w.events.M.lifespansOfDead).toEqual([1]);
+  expect(w.events.F.lifespansOfDead).toEqual([]);
   expect(p.hunger).toBe(afterMeal(1, f.traits.size));
   expect([p.state, p.targetId]).toEqual(['patrol', null]);
   w.step();
@@ -89,7 +90,7 @@ test('a hungry predator strikes and eats a touching fish, stops the strike and a
 test.each([0, CONFIG.HUNT_HUNGER / 2])('a predator at hunger %s spares a touching fish', (hunger) => {
   const { w, f, g } = encounter(hunger);
   expect(w.fish).toEqual([f, g]);
-  expect(w.events.attacks).toBe(0);
+  expect([w.events.M.attacks, w.events.F.attacks]).toEqual([0, 0]);
 });
 
 test('a striking predator eats only its target', () => {
@@ -154,13 +155,14 @@ test('a deep strike that eats another fish by touch is an escape of its target',
   const p = only(w, 'deep');
   Object.assign(p, { x: 800, y: 300, heading: 0, hunger: 1, state: 'strike', targetId: g.id });
   Object.assign(f, { x: 805, y: 300 });
-  Object.assign(g, { x: 950, y: 300 });
+  Object.assign(g, { x: 950, y: 300, sex: 'F' });
   w.step();
   expect(w.fish).toEqual([g]);
-  expect([w.events.attacks, w.events.escapes, p.targetId]).toEqual([0, 1, null]);
+  expect([w.events.F.attacks, w.events.F.escapes, p.targetId]).toEqual([0, 1, null]);
+  expect([w.events.M.attacks, w.events.M.escapes]).toEqual([0, 0]);
 });
 
-test.each(['shallow', 'deep'] as const)('a %s strike whose target died of other causes is an escape', (kind) => {
+test.each(['shallow', 'deep'] as const)('a %s strike whose target is already gone is not counted by sex', (kind) => {
   const w = new World(1);
   const [f, g] = w.fish;
   w.fish = [f, g]; // g, far away, keeps the world from going extinct.
@@ -169,9 +171,11 @@ test.each(['shallow', 'deep'] as const)('a %s strike whose target died of other 
   Object.assign(f, { x: 900, y: 300, energy: 0 }); // Starves this tick, out of reach.
   Object.assign(g, { x: 100, y: 100 });
   w.step();
-  expect([w.fish, w.events.escapes]).toEqual([[g], 0]);
+  expect([w.fish, w.events.M.escapes + w.events.F.escapes]).toEqual([[g], 0]);
   w.step();
-  expect([w.events.attacks, w.events.escapes, p.targetId]).toEqual([0, 1, null]);
+  // The target left `fish` last tick, so its sex is unknown: a rare miss.
+  expect(p.targetId).toBeNull();
+  expect([w.events.M, w.events.F].map(e => [e.attacks, e.escapes])).toEqual([[0, 0], [0, 0]]);
 });
 
 test('two predators touching one fish eat it once', () => {
@@ -184,7 +188,7 @@ test('two predators touching one fish eat it once', () => {
   Object.assign(f, { x: 805, y: 300 });
   w.step();
   expect(w.fish).toEqual([]);
-  expect(w.events.lifespansOfDead).toHaveLength(1);
+  expect(w.events.M.lifespansOfDead.length + w.events.F.lifespansOfDead.length).toBe(1);
   expect([p.hunger, q.hunger].filter(h => h < 1)).toHaveLength(1);
 });
 
@@ -195,7 +199,7 @@ test('a dropped stalk is neither an attack nor an escape', () => {
   p.state = 'stalk';
   p.targetId = -1;
   w.step();
-  expect([p.state, w.events.attacks, w.events.escapes]).toEqual(['patrol', 0, 0]);
+  expect([p.state, w.events.M.attacks + w.events.F.attacks, w.events.M.escapes + w.events.F.escapes]).toEqual(['patrol', 0, 0]);
 });
 
 test.each([
@@ -298,7 +302,7 @@ test('a fish that dies with nothing left leaves no body', () => {
 function withLeader(): World {
   const w = new World(1);
   const [a, b] = w.fish;
-  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits);
+  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits, 'M');
   return w;
 }
 
@@ -332,4 +336,17 @@ test('restore keeps the leader history', () => {
   w.step();
   expect(w.leaderHistory).toHaveLength(1);
   expect(new World(structuredClone(w.save())).leaderHistory).toEqual(w.leaderHistory);
+});
+
+test('a mating counts once for each sex', () => {
+  const w = new World(7);
+  for (let i = 0; i < 2400; i++) w.step();
+  expect(w.events.M.matings).toBeGreaterThan(0);
+  expect(w.events.F.matings).toBe(w.events.M.matings);
+}, 30_000);
+
+test('a save with events not split by sex loads and steps', () => {
+  const save = structuredClone(new World(1).save());
+  (save as { events: unknown }).events = { lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 };
+  expect(() => new World(save).step()).not.toThrow();
 });

@@ -2,13 +2,16 @@ import { genomeSize } from '../neat/genome';
 import type { LeaderRow, Snapshot } from '../protocol';
 import { CONFIG } from './config';
 import type { StatPoint } from './stats';
-import { expressedColor } from './traits';
+import { expressedColor, type Sex } from './traits';
 import type { World } from './world';
 
 /** `stats` is in the snapshot only when `history` is given. */
 export function makeSnapshot(w: World, selectedId: number | null, history?: StatPoint[]): Snapshot {
   const sel = w.fish.find(f => f.id === selectedId);
-  const lead = w.lineage.leader();
+  const leaderOf = (sex: Sex) => {
+    const lead = w.lineage.leader(sex);
+    return lead ? { genome: lead.genome, living: lead.living } : null;
+  };
   return {
     tankW: CONFIG.TANK_W,
     tankH: CONFIG.TANK_H,
@@ -36,7 +39,7 @@ export function makeSnapshot(w: World, selectedId: number | null, history?: Stat
           activations: sel.brain.activations,
         }
       : null,
-    leader: lead ? { genome: lead.genome, living: lead.living } : null,
+    leaders: { M: leaderOf('M'), F: leaderOf('F') },
     ...(history ? { stats: history } : {}),
   };
 }

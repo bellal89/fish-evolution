@@ -1,5 +1,6 @@
 import { CONFIG } from '../sim/config';
-import type { StatPoint } from '../sim/stats';
+import type { SexStats, StatPoint } from '../sim/stats';
+import type { Sex } from '../sim/traits';
 import { drawFishIcon } from './render';
 
 /** Trailing mean over about a tenth of the history, so a noisy line shows its trend. */
@@ -57,34 +58,27 @@ export const secs = (ticks: number): string => `${Math.round(ticks / CONFIG.TICK
 const one = (title: string, get: (p: StatPoint) => number, color: string, fmt = f1, smooth = false): Row =>
   ({ title, lines: [{ name: '', get, color }], fmt, smooth });
 
-const ROWS: Row[] = [
-  {
-    title: 'Population',
-    lines: [
-      { name: 'all', get: p => p.population, color: '#dfe' },
-      { name: 'M', get: p => p.males, color: '#6ab0ff' },
-      { name: 'F', get: p => p.females, color: '#ff8ac0' },
-    ],
-    fmt: int,
-  },
-  one('Eggs', p => p.eggs, '#f5e6a0', int, true),
-  one('Avg lifespan', p => p.avgLifespan, '#b8e0a0', secs, true),
-  one('Offspring per fish', p => p.avgChildren, '#e0b0ff'),
-  one('Size', p => p.avgSize, '#9ad'),
-  one('Speed', p => p.avgSpeed, '#fc8'),
-  one('Body depth', p => p.avgDepth, '#9ad', v => v.toFixed(2)),
-  one('Male fin length', p => p.avgFinM, '#6ab0ff', v => v.toFixed(2)),
-  one('Hidden neurons', p => p.avgHidden, '#9ad'),
-  one('Connections', p => p.avgConns, '#9ad'),
-  one('Escapes', p => p.escapeRate, '#f88', pct, true),
-  one('Food per fish', p => p.foodPerFish, '#8d8', v => v.toFixed(2)),
-  one('Matings per fish', p => p.matingsPerFish, '#f9c', v => v.toFixed(2), true),
-];
+const SEX_COLOR: Record<Sex, string> = { M: '#6ab0ff', F: '#ff8ac0' };
 
-const SEXES = [
-  { sym: '♂', title: 'Most common male hue', hue: (p: StatPoint) => p.topHueM, pat: (p: StatPoint) => p.topPatternM },
-  { sym: '♀', title: 'Most common female hue', hue: (p: StatPoint) => p.topHueF, pat: (p: StatPoint) => p.topPatternF },
-];
+/** The rows of one sex's tab; only males have a fin row. */
+export function rowsFor(sex: Sex): Row[] {
+  const s = (p: StatPoint): SexStats => p[sex];
+  return [
+    one('Population', p => s(p).count, SEX_COLOR[sex], int),
+    one('Eggs', p => p.eggs, '#f5e6a0', int, true),
+    one('Avg lifespan', p => s(p).avgLifespan, '#b8e0a0', secs, true),
+    one('Offspring per fish', p => s(p).avgChildren, '#e0b0ff'),
+    one('Size', p => s(p).avgSize, '#9ad'),
+    one('Speed', p => s(p).avgSpeed, '#fc8'),
+    one('Body depth', p => s(p).avgDepth, '#9ad', v => v.toFixed(2)),
+    ...(sex === 'M' ? [one('Male fin length', p => s(p).avgFin, '#6ab0ff', v => v.toFixed(2))] : []),
+    one('Hidden neurons', p => s(p).avgHidden, '#9ad'),
+    one('Connections', p => s(p).avgConns, '#9ad'),
+    one('Escapes', p => s(p).escapeRate, '#f88', pct, true),
+    one('Food per fish', p => s(p).foodPerFish, '#8d8', v => v.toFixed(2)),
+    one('Matings per fish', p => s(p).matingsPerFish, '#f9c', v => v.toFixed(2), true),
+  ];
+}
 
 const SPARK_W = 420, SPARK_H = 36;
 
@@ -106,7 +100,7 @@ function drawHueStrip(canvas: HTMLCanvasElement, hues: number[]): void {
   });
 }
 
-export function mountCharts(root: HTMLElement): { update(history: StatPoint[]): void } {
+export function mountCharts(root: HTMLElement, sex: Sex): { update(history: StatPoint[]): void } {
   root.innerHTML = '';
   /** Appends a titled row; returns the span for its value text. */
   function addRow(title: string, body: HTMLElement): HTMLElement {
@@ -124,25 +118,19 @@ export function mountCharts(root: HTMLElement): { update(history: StatPoint[]): 
     return value;
   }
 
-  const rows = ROWS.map(row => {
+  const rows = rowsFor(sex).map(row => {
     const canvas = makeCanvas(SPARK_W, SPARK_H);
     return { row, canvas, value: addRow(row.title, canvas) };
   });
 
-  const hueRows = SEXES.map(sex => {
-    const canvas = makeCanvas(SPARK_W, 12);
-    addRow(sex.title, canvas);
-    return { sex, canvas };
-  });
+  const hueCanvas = makeCanvas(SPARK_W, 12);
+  addRow(sex === 'M' ? 'Most common male hue' : 'Most common female hue', hueCanvas);
 
   const patBody = document.createElement('div');
   patBody.className = 'pattern-line';
-  const patIcons = SEXES.map(sex => {
-    const icon = makeCanvas(40, 20);
-    const label = document.createElement('span');
-    patBody.append(`${sex.sym} `, icon, label);
-    return { sex, icon, label };
-  });
+  const icon = makeCanvas(40, 20);
+  const label = document.createElement('span');
+  patBody.append(icon, label);
   addRow('Top pattern', patBody);
 
   return {
@@ -161,15 +149,13 @@ export function mountCharts(root: HTMLElement): { update(history: StatPoint[]): 
           ? lines.map(l => `${l.name ? l.name + ' ' : ''}${row.fmt(l.shown.at(-1)!)}`).join(' · ')
           : '';
       }
-      for (const { sex, canvas } of hueRows) drawHueStrip(canvas, history.map(sex.hue));
-      for (const { sex, icon, label } of patIcons) {
-        label.textContent = last ? sex.pat(last) : '';
-        if (last) {
-          const hue = sex.hue(last);
-          drawFishIcon(icon, { hue, brightness: 0.6, pattern: sex.pat(last), patternCount: 3, hue2: (hue + 0.5) % 1 });
-        } else {
-          icon.getContext('2d')!.clearRect(0, 0, icon.width, icon.height);
-        }
+      drawHueStrip(hueCanvas, history.map(p => p[sex].topHue));
+      label.textContent = last ? last[sex].topPattern : '';
+      if (last) {
+        const hue = last[sex].topHue;
+        drawFishIcon(icon, { hue, brightness: 0.6, pattern: last[sex].topPattern, patternCount: 3, hue2: (hue + 0.5) % 1 });
+      } else {
+        icon.getContext('2d')!.clearRect(0, 0, icon.width, icon.height);
       }
     },
   };

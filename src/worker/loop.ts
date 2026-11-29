@@ -10,6 +10,9 @@ const TICK_MS = 1000 / CONFIG.TICKS_PER_SEC;
 
 export interface LoopSave { world: WorldSave; history: StatPoint[] }
 
+/** Saves from before the stats split by sex have a flat history, which the charts cannot show. */
+const perSex = (history: StatPoint[]): StatPoint[] => (history[0] && !('M' in history[0]) ? [] : history);
+
 /** Runs the simulation at the chosen speed and posts snapshots; independent of a real Worker. */
 export class SimLoop {
   private world: World;
@@ -35,7 +38,7 @@ export class SimLoop {
       this.world = new World(from);
     } else {
       this.world = new World(from.world);
-      this.stats.history = from.history;
+      this.stats.history = perSex(from.history);
       this.statsDirty = true;
     }
   }
@@ -48,7 +51,7 @@ export class SimLoop {
   importSave(save: LoopSave): void {
     this.world = new World(save.world);
     this.stats = new Stats();
-    this.stats.history = save.history;
+    this.stats.history = perSex(save.history);
     this.selectedId = null;
     this.statsDirty = true;
     this.debt = 0;

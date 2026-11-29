@@ -36,14 +36,12 @@ test('snapshot copies do not alias the live world', () => {
   expect(snap.fish[0].x).toBe(x);
 });
 
-test('snapshot shows the expressed color, scaled algae and the leader', () => {
+test('snapshot shows the expressed color and scaled algae', () => {
   const { w } = setup();
-  const [m, f] = w.fish;
-  w.lineage.born(-1, [m.id, f.id], m.genome, m.traits);
+  const f = w.fish[1];
   const snap = makeSnapshot(w, null);
   expect(snap.fish[1].color).toBe(expressedColor(f.traits, f.sex));
   expect(snap.food.algae[0].biomass).toBe(w.food.algae[0].biomass / CONFIG.ALGAE_MAX);
-  expect(snap.leader?.living).toBe(1);
 });
 
 test('snapshot lists bodies with their shape and fade', () => {
@@ -58,4 +56,15 @@ test('selected view carries wasteAge', () => {
   const { w } = setup();
   w.fish[0].wasteAge = 123;
   expect(makeSnapshot(w, w.fish[0].id).selected!.wasteAge).toBe(123);
+});
+
+test('snapshot has a leader per sex', () => {
+  const { w } = setup();
+  const m = w.fish.find(f => f.sex === 'M')!;
+  const f = w.fish.find(f => f.sex === 'F')!;
+  w.lineage.born(-1, [m.id, m.id], m.genome, m.traits, 'M');
+  w.lineage.born(-2, [f.id, f.id], f.genome, f.traits, 'F');
+  const snap = makeSnapshot(w, null);
+  expect(snap.leaders.M).toEqual({ genome: m.genome, living: 1 });
+  expect(snap.leaders.F).toEqual({ genome: f.genome, living: 1 });
 });

@@ -50,7 +50,8 @@ export interface Snapshot {
   tick: number;
   extinct: boolean;
   selected: SelectedFish | null;
-  leader: { genome: Genome; living: number } | null;
+  /** The top ancestor of each sex. */
+  leaders: Record<Sex, { genome: Genome; living: number } | null>;
   /** Only when changed. */
   stats?: StatPoint[];
 }

@@ -208,7 +208,7 @@ test('arena defaults to Random when no leader exists', () => {
 test('arena right side starts with the leader brain', () => {
   const w = new World(1);
   const [a, b] = w.fish;
-  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits);
+  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits, 'M');
   const { loop, arenas } = setup(() => 0, { world: w.save(), history: [] });
   loop.handle({ type: 'arenaOpen', seed: 5 });
   loop.frame(0);
@@ -293,4 +293,11 @@ test('export while the arena is open saves the main world', () => {
   expect(s.world.tick).toBe(main.tick);
   expect(s.world.fish).toHaveLength(main.fish.length);
   expect(s.world.fish.length).toBeGreaterThan(CONFIG.ARENA_FISH);
+});
+
+test('an old flat history is dropped on load', () => {
+  const save: LoopSave = { world: new World(1).save(), history: [{ tick: 0, population: 1 } as any] };
+  const { loop, snaps } = setup(() => 0, save);
+  loop.frame(0);
+  expect(snaps().at(-1)!.stats).toEqual([]);
 });
