@@ -45,8 +45,9 @@ export class DeepAmbusher implements PredatorController {
         if (d < 2 * felt && f.speed > strongest) { strongest = f.speed; p.memoryX = f.x; }
         continue;
       }
+      if (!hunting || !edible(p, f)) continue;
       const seen = d < CONFIG.DEEP_SIGHT_RANGE * visibility(expressedColor(f.traits, f.sex), view.bg(f.x, f.y));
-      if (!hunting || (d >= felt && !seen) || !edible(p, f)) continue;
+      if (d >= felt && !seen) continue;
       const neighbours = fishNear(view, f, CONFIG.ODDITY_RADIUS);
       const oddity = speedOddity(f.speed, neighbours.map(n => n.speed));
       const score = targetScore(d, oddity, 1 / (1 + neighbours.length));
