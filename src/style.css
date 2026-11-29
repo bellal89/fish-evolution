@@ -26,12 +26,13 @@ html, body { margin: 0; height: 100%; background: #0b1820; overflow: hidden; fon
 canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top: 6px; }
 .legend { color: #9bb; line-height: 1.6; margin-top: 4px; }
 .section { font-weight: 600; color: #dfe; margin: 4px 0; }
-#charts { margin-top: 14px; border-top: 1px solid #28424f; padding-top: 8px; }
+#charts-M, #charts-F { margin-top: 14px; border-top: 1px solid #28424f; padding-top: 8px; }
 .chart-row { margin-bottom: 8px; }
 .chart-head { display: flex; justify-content: space-between; color: #9bb; }
 .chart-val { color: #dfe; }
 .chart-row canvas { width: 100%; background: #0a1a23; border-radius: 3px; }
 .pattern-line { display: flex; align-items: center; gap: 6px; }
+.pattern-line canvas { width: auto; }
 [hidden] { display: none !important; }
 
 #arena { position: fixed; inset: 52px 0 0 0; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; box-sizing: border-box; color: #cde; font-size: 12px; overflow-y: auto; }
@@ -51,10 +52,18 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
 .pick-list { position: absolute; z-index: 1; top: 100%; left: 0; margin-top: 4px; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; background: #0e222d; border: 1px solid #3a5868; border-radius: 6px; padding: 4px; }
 .picker .pick-row { display: flex; align-items: center; gap: 6px; border: none; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .picker .pick-row:disabled { color: #567; cursor: default; }
+.god-row { display: flex; align-items: center; margin: 6px 0; }
+.god-row > span { flex: 0 0 120px; color: #dfe; }
+.god-row > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.god-row button { color: #dfe; background: #12303d; border: 1px solid #3a5868; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.god-row button.active { background: #2f6f8a; border-color: #7fc4de; }
+.god-row button:disabled { opacity: 0.4; cursor: default; }
+.god-row b { min-width: 1.5em; text-align: center; }
+.god-log { color: #8ab; font-size: 12px; }
 
 /* Touch screens: bigger targets. */
 @media (pointer: coarse) {
-  #bar button, .arena-bar button, .picker button, .tabs button { min-height: 36px; min-width: 40px; }
+  #bar button, .arena-bar button, .picker button, .tabs button, .god-row button { min-height: 36px; min-width: 40px; }
 }
 /* Phone held sideways: a narrower side panel leaves the tank more room. */
 @media (orientation: landscape) and (max-height: 500px) {

@@ -19,7 +19,6 @@ test('Maps and typed arrays keep their class', () => {
   const w = new World(1);
   w.step();
   const decoded = decodeSave(encodeSave({ world: w.save(), history: [] }));
-  expect(decoded.world.field.cells).toBeInstanceOf(Float64Array);
   expect(decoded.world.fish[0].lastInputs).toBeInstanceOf(Float32Array);
   expect((decoded.world.lineage as unknown as { records: unknown }).records).toBeInstanceOf(Map);
 });

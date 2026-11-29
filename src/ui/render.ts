@@ -1,7 +1,7 @@
+import { type Habitats, PRESETS } from '../sim/conditions';
 import { CONFIG } from '../sim/config';
 import type { ColorGenes } from '../sim/traits';
 import { rayAngle } from '../sim/senses';
-import { lightCenter } from '../sim/light';
 import type { FishView, FoodView, PredatorSnap, Rock, SelectedFish, Snapshot } from '../protocol';
 import { hash01, patternMarks } from './patterns';
 import type { View } from './view';
@@ -31,6 +31,9 @@ function fillMarks(ctx: CanvasRenderingContext2D, c: ColorGenes, id: number, hl:
     ctx.fill();
   }
 }
+
+/** The look of one habitat zone. */
+type Look = Habitats['water'];
 
 /** A tiny fish body with the pattern, for swatches and the top-pattern row. */
 export function drawFishIcon(canvas: HTMLCanvasElement, c: ColorGenes): void {
@@ -62,10 +65,11 @@ export function drawAquarium(ctx: CanvasRenderingContext2D, scene: Snapshot, vie
   ctx.rect(0, 0, W, H);
   ctx.clip();
 
-  drawWater(ctx, W, H, t, scene.tick);
-  drawSand(ctx, W, H);
+  const habitats = PRESETS[scene.conditions.preset].habitats;
+  drawWater(ctx, W, H, t, habitats.water);
+  drawSand(ctx, W, H, habitats.bottom);
   for (const r of scene.rocks) drawRock(ctx, r);
-  drawThicket(ctx, W, H, t);
+  drawThicket(ctx, W, H, t, habitats.algae);
   drawBubbles(ctx, W, H, t);
   for (const a of scene.food.algae) drawAlgae(ctx, a.x, a.y, a.biomass, t);
   drawParticles(ctx, scene);
@@ -77,27 +81,26 @@ export function drawAquarium(ctx: CanvasRenderingContext2D, scene: Snapshot, vie
   ctx.restore();
 }
 
-function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time, tick: number): void {
-  const hue = CONFIG.HABITATS.water.hue * 360;
+function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time, water: Look): void {
+  const hue = water.hue * 360;
+  /** Lightness scales with the zone's brightness relative to the default water. */
+  const k = water.brightness / CONFIG.HABITATS.water.brightness;
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, `hsl(${hue - 8}, 55%, 46%)`);
-  g.addColorStop(0.5, `hsl(${hue}, 60%, 29%)`);
-  g.addColorStop(0.8, `hsl(${hue + 4}, 63%, 17%)`);
-  g.addColorStop(1, `hsl(${hue + 6}, 65%, 9%)`);
+  g.addColorStop(0, `hsl(${hue - 8}, 55%, ${46 * k}%)`);
+  g.addColorStop(0.5, `hsl(${hue}, 60%, ${29 * k}%)`);
+  g.addColorStop(0.8, `hsl(${hue + 4}, 63%, ${17 * k}%)`);
+  g.addColorStop(1, `hsl(${hue + 6}, 65%, ${9 * k}%)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // Light shafts gather around the light spot, which feeds the plankton.
-  const cx = lightCenter(tick);
+  // Faint static shafts of light from the surface; they only sway.
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 6; i++) {
-    const off = (i / 5 - 0.5) * 2 * CONFIG.LIGHT_SPOT_WIDTH;
-    const x = cx + off + Math.sin(t * 0.15 + i * 1.7) * 30;
+    const x = (W * (i + 0.5)) / 6 + Math.sin(t * 0.15 + i * 1.7) * 30;
     const w = 50 + 30 * Math.sin(i * 2.3);
-    const alpha = 0.16 * Math.exp(-((off / CONFIG.LIGHT_SPOT_WIDTH) ** 2));
     const lg = ctx.createLinearGradient(0, 0, 0, H * 0.9);
-    lg.addColorStop(0, `rgba(200,240,255,${alpha})`);
+    lg.addColorStop(0, 'rgba(200,240,255,0.08)');
     lg.addColorStop(1, 'rgba(200,240,255,0)');
     ctx.fillStyle = lg;
     ctx.beginPath();
@@ -111,9 +114,9 @@ function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time,
   ctx.restore();
 }
 
-function drawSand(ctx: CanvasRenderingContext2D, W: number, H: number): void {
+function drawSand(ctx: CanvasRenderingContext2D, W: number, H: number, bottom: Look): void {
   const top = H - CONFIG.SAND_H;
-  const hue = CONFIG.HABITATS.bottom.hue * 360;
+  const hue = bottom.hue * 360;
   const g = ctx.createLinearGradient(0, top - 10, 0, H);
   g.addColorStop(0, `hsl(${hue}, 35%, 52%)`);
   g.addColorStop(1, `hsl(${hue - 4}, 30%, 30%)`);
@@ -126,6 +129,14 @@ function drawSand(ctx: CanvasRenderingContext2D, W: number, H: number): void {
   ctx.lineTo(W, H);
   ctx.closePath();
   ctx.fill();
+
+  if (bottom.texture === 'stripes') {
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = `hsla(${bottom.hue2 * 360}, 40%, 40%, 0.22)`;
+    for (let x = 0; x < W; x += 24) ctx.fillRect(x, top - 10, 9, CONFIG.SAND_H + 10);
+    ctx.restore();
+  }
 }
 
 function drawRock(ctx: CanvasRenderingContext2D, r: Rock): void {
@@ -199,10 +210,10 @@ const VENTS = Array.from({ length: VENT_COUNT }, (_, v) => ({
 }));
 
 /** Dense weed along the left wall: a green tint and dark wavy stalks with a few leaves, reaching up to the surface. */
-function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time): void {
+function drawThicket(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time, algae: Look): void {
   const zoneW = W * CONFIG.ALGAE_ZONE_FRAC;
   const base = H - CONFIG.SAND_H + 4;
-  const { hue, hue2 } = CONFIG.HABITATS.algae;
+  const { hue, hue2 } = algae;
   ctx.save();
   const tint = ctx.createLinearGradient(0, 0, zoneW, 0);
   tint.addColorStop(0, `hsla(${hue * 360}, 60%, 30%, 0.22)`);

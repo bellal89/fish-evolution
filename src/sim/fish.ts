@@ -119,13 +119,13 @@ export function isDead(f: Fish): boolean {
   return f.energy <= 0 || f.age + f.wasteAge >= f.traits.lifespanTicks;
 }
 
-/** Extra age for this tick: N if the fish touches waste, N * K if it touches a body. */
-export function wasteHarm(f: Pick<Fish, 'x' | 'y' | 'traits'>, near: Iterable<Dirt>): number {
+/** Extra age for this tick: N if the fish touches waste, N * K if it touches a body, times the pollution multiplier. */
+export function wasteHarm(f: Pick<Fish, 'x' | 'y' | 'traits'>, near: Iterable<Dirt>, pollutionMul = 1): number {
   let harm = 0;
   for (const d of near) {
     if (Math.hypot(d.x - f.x, d.y - f.y) >= f.traits.size + d.size + CONFIG.EAT_REACH) continue;
-    if (d.size > 0) return CONFIG.WASTE_AGE_TICKS * CONFIG.BODY_AGE_MULT;
-    harm = CONFIG.WASTE_AGE_TICKS;
+    if (d.size > 0) return CONFIG.WASTE_AGE_TICKS * CONFIG.BODY_AGE_MULT * pollutionMul;
+    harm = CONFIG.WASTE_AGE_TICKS * pollutionMul;
   }
   return harm;
 }

@@ -1,7 +1,6 @@
 import { CONFIG } from './config';
 import { clamp } from './geom';
 import { lightAt } from './light';
-import type { FertilizerField } from './nutrients';
 import type { Rng } from './rng';
 
 export interface AlgaeCell { x: number; y: number; biomass: number }
@@ -43,6 +42,8 @@ export class FoodSystem {
   plankton: Plankton[] = [];
   waste: Waste[] = [];
   bodies: Body[] = [];
+  /** Nutrients dissolved in the water, spread evenly through it. */
+  fertilizer = 0;
   readonly rocks: Rock[] = [];
   private readonly floorY: number;
 
@@ -70,38 +71,44 @@ export class FoodSystem {
     }
   }
 
-  step(field: FertilizerField, rng: Rng, tick: number): void {
-    this.growAlgae(field);
-    this.spawnPlankton(field, rng, tick);
-    this.dieInDark(field, rng, tick);
+  step(rng: Rng): void {
+    this.growAlgae();
+    this.spawnPlankton(rng);
+    this.dieInDark(rng);
     this.movePlankton(rng);
-    this.moveWaste(field);
-    this.moveBodies(field);
+    this.moveWaste();
+    this.moveBodies();
   }
 
-  private growAlgae(field: FertilizerField): void {
+  /** Takes this many nutrients out of the water, or all it holds if less; returns what was taken. */
+  takeFertilizer(amt: number): number {
+    const taken = Math.min(amt, this.fertilizer);
+    this.fertilizer -= taken;
+    return taken;
+  }
+
+  private growAlgae(): void {
     for (const a of this.algae) {
-      const want = Math.min(field.at(a.x, a.y) * CONFIG.ALGAE_GROWTH, CONFIG.ALGAE_MAX - a.biomass);
-      if (want > 0) a.biomass += field.take(a.x, a.y, want);
+      const want = Math.min(this.fertilizer * CONFIG.ALGAE_GROWTH, CONFIG.ALGAE_MAX - a.biomass);
+      if (want > 0) a.biomass += this.takeFertilizer(want);
     }
   }
 
-  /** Plankton spawns where there is fertilizer, mostly near the center of the light spot. */
-  private spawnPlankton(field: FertilizerField, rng: Rng, tick: number): void {
+  /** Plankton spawns where the light is strong, so mostly near the surface, while the water holds nutrients. */
+  private spawnPlankton(rng: Rng): void {
     for (let i = 0; i < CONFIG.PLANKTON_TRIES; i++) {
-      if (this.plankton.length >= CONFIG.PLANKTON_MAX) return;
+      if (this.plankton.length >= CONFIG.PLANKTON_MAX || this.fertilizer < CONFIG.PLANKTON_AMOUNT) return;
       const x = rng.range(0, this.w), y = rng.range(0, this.floorY);
-      if (field.at(x, y) <= CONFIG.PLANKTON_FERT_MIN || !rng.chance(lightAt(x, y, tick) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
-      const amount = field.take(x, y, CONFIG.PLANKTON_AMOUNT);
-      this.plankton.push({ x, y, vx: 0, vy: 0, amount });
+      if (!rng.chance(lightAt(y) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
+      this.plankton.push({ x, y, vx: 0, vy: 0, amount: this.takeFertilizer(CONFIG.PLANKTON_AMOUNT) });
     }
   }
 
-  /** Plankton dies off where the light is weak and dissolves into the field. */
-  private dieInDark(field: FertilizerField, rng: Rng, tick: number): void {
+  /** Plankton dies off where the light is weak and dissolves into the water. */
+  private dieInDark(rng: Rng): void {
     this.plankton = this.plankton.filter(p => {
-      if (!rng.chance(CONFIG.PLANKTON_DARK_DEATH * (1 - lightAt(p.x, p.y, tick)))) return true;
-      field.add(p.x, p.y, p.amount);
+      if (!rng.chance(CONFIG.PLANKTON_DARK_DEATH * (1 - lightAt(p.y)))) return true;
+      this.fertilizer += p.amount;
       return false;
     });
   }
@@ -117,16 +124,16 @@ export class FoodSystem {
     }
   }
 
-  private moveWaste(field: FertilizerField): void {
+  private moveWaste(): void {
     const alive: Waste[] = [];
     for (const wst of this.waste) {
       const dissolved = wst.amount * CONFIG.WASTE_DISSOLVE_RATE;
-      field.add(wst.x, wst.y, dissolved);
+      this.fertilizer += dissolved;
       wst.amount -= dissolved;
       if (wst.y < this.floorY) {
         wst.y = Math.min(wst.y + wst.vy, this.floorY);
       } else if (++wst.bottomTicks >= CONFIG.WASTE_BOTTOM_TICKS) {
-        field.add(wst.x, wst.y, wst.amount);
+        this.fertilizer += wst.amount;
         continue;
       }
       alive.push(wst);
@@ -135,18 +142,18 @@ export class FoodSystem {
   }
 
   /** A body sinks without loss, then releases an equal share per tick and goes away on the last tick. */
-  private moveBodies(field: FertilizerField): void {
+  private moveBodies(): void {
     const alive: Body[] = [];
     for (const b of this.bodies) {
       const restY = this.floorY + CONFIG.BODY_REST_DEPTH * b.size;
       if (b.y < restY) {
         b.y = Math.min(b.y + CONFIG.BODY_SINK_SPEED, restY);
       } else if (++b.bottomTicks === CONFIG.BODY_DISSOLVE_TICKS) {
-        field.add(b.x, b.y, b.amount);
+        this.fertilizer += b.amount;
         continue;
       } else {
         const out = b.full / CONFIG.BODY_DISSOLVE_TICKS;
-        field.add(b.x, b.y, out);
+        this.fertilizer += out;
         b.amount -= out;
       }
       alive.push(b);
@@ -177,8 +184,9 @@ export class FoodSystem {
     this.bodies.push({ x, y, amount, full: amount, size, heading, bottomTicks: 0 });
   }
 
+  /** All nutrients here, dissolved ones included. */
   total(): number {
-    let s = 0;
+    let s = this.fertilizer;
     for (const a of this.algae) s += a.biomass;
     for (const p of this.plankton) s += p.amount;
     for (const w of this.waste) s += w.amount;

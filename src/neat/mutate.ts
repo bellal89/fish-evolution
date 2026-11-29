@@ -4,22 +4,22 @@ import type { Genome, InnovationTracker } from './genome';
 
 const clamp = (w: number) => Math.max(-CONFIG.WEIGHT_MAX, Math.min(CONFIG.WEIGHT_MAX, w));
 
-/** Returns a mutated copy of `g`. */
-export function mutateGenome(g: Genome, rng: Rng, t: InnovationTracker): Genome {
+/** Returns a mutated copy of `g`. `mul` scales how much and how often it mutates; 0 gives an exact copy. */
+export function mutateGenome(g: Genome, rng: Rng, t: InnovationTracker, mul = 1): Genome {
   const child: Genome = {
     nodes: g.nodes.map(n => ({ ...n })),
     conns: g.conns.map(c => ({ ...c })),
   };
   if (rng.chance(CONFIG.P_WEIGHT_PERTURB)) {
     for (const c of child.conns) {
-      c.weight = rng.chance(CONFIG.P_WEIGHT_RESET)
+      c.weight = rng.chance(Math.min(1, CONFIG.P_WEIGHT_RESET * mul))
         ? rng.range(-1, 1)
-        : clamp(c.weight + rng.normal() * CONFIG.WEIGHT_PERTURB_SD);
+        : clamp(c.weight + rng.normal() * CONFIG.WEIGHT_PERTURB_SD * mul);
     }
   }
-  if (rng.chance(CONFIG.P_ADD_CONN)) addConnection(child, rng, t);
-  if (rng.chance(CONFIG.P_ADD_NODE)) addNode(child, rng, t);
-  if (rng.chance(CONFIG.P_TOGGLE)) {
+  if (rng.chance(Math.min(1, CONFIG.P_ADD_CONN * mul))) addConnection(child, rng, t);
+  if (rng.chance(Math.min(1, CONFIG.P_ADD_NODE * mul))) addNode(child, rng, t);
+  if (rng.chance(Math.min(1, CONFIG.P_TOGGLE * mul))) {
     const c = rng.pick(child.conns);
     c.enabled = !c.enabled;
   }

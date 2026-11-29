@@ -25,7 +25,7 @@ test('loadSave reads a file written by packSave and the world continues', async 
 test('summarize names the main facts', () => {
   const w = new World(1);
   const [a, b] = w.fish;
-  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits);
+  w.lineage.born(999_999, [a.id, b.id], a.genome, a.traits, 'M');
   w.leaderHistory.push({ tick: CONFIG.LEADER_SNAPSHOT_TICKS * 3, living: 4, genome: a.genome, traits: a.traits });
   const out = summarize(w);
   for (const s of ['tick', 'males', 'Top lineages', 'Leader history', simTime(CONFIG.LEADER_SNAPSHOT_TICKS * 3)]) {

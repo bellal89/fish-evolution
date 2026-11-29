@@ -41,7 +41,7 @@ export function canMate(a: Fish, b: Fish): boolean {
  * among the eggs, so total energy is conserved.
  */
 export function mate(
-  a: Fish, b: Fish, rng: Rng, tracker: InnovationTracker, tick: number, newId: () => number,
+  a: Fish, b: Fish, rng: Rng, tracker: InnovationTracker, tick: number, newId: () => number, mutationMul = 1,
 ): Egg[] {
   const [fitter, other] = b.energy > a.energy ? [b, a] : [a, b];
   const investA = a.energy * a.traits.investFraction;
@@ -58,8 +58,8 @@ export function mate(
       y: (a.y + b.y) / 2,
       energy: total / n,
       hatchAt: tick + CONFIG.HATCH_TICKS,
-      genome: mutateGenome(crossover(fitter.genome, other.genome, rng), rng, tracker),
-      traits: mutateTraits(crossTraits(a.traits, b.traits, rng), rng),
+      genome: mutateGenome(crossover(fitter.genome, other.genome, rng), rng, tracker, mutationMul),
+      traits: mutateTraits(crossTraits(a.traits, b.traits, rng), rng, mutationMul),
       sex: rng.chance(0.5) ? 'M' : 'F',
       parents: [a.id, b.id],
     });

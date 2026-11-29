@@ -39,7 +39,7 @@ test('both sides start the same for a seed, whatever the brains', () => {
   expect(b.food.plankton).toEqual(a.food.plankton);
   expect(b.food.rocks).toEqual(a.food.rocks);
   expect(b.predators).toEqual(a.predators);
-  expect(b.field.cells).toEqual(a.field.cells);
+  expect(b.food.fertilizer).toBe(a.food.fertilizer);
   expect(a.fish[0].genome).not.toBe(b.fish[0].genome);
   expect(a.fish[0].genome).not.toEqual(b.fish[0].genome);
 });
@@ -72,7 +72,7 @@ test('there is no mating in the arena', () => {
   w.predators.length = 0;
   w.step();
   expect(w.fish.every(f => f.lastOutputs[2] > 0)).toBe(true);
-  expect(w.events.matings).toBe(0);
+  expect([w.events.M.matings, w.events.F.matings]).toEqual([0, 0]);
   expect(w.eggs).toEqual([]);
 });
 

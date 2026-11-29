@@ -1,7 +1,7 @@
 import type { Snapshot } from '../protocol';
 import { genomeSize } from '../neat/genome';
 import { maxEnergy } from '../sim/fish';
-import { expressedColor } from '../sim/traits';
+import { expressedColor, type Sex } from '../sim/traits';
 import { drawBrain } from './brainView';
 import { makeCanvas, secs } from './charts';
 import { drawFishIcon } from './render';
@@ -21,14 +21,20 @@ function legend(nodes: string): HTMLElement {
   return el;
 }
 
+const SEXES: Sex[] = ['M', 'F'];
+
 export function mountInspector(root: HTMLElement): Inspector {
   root.innerHTML = `
-    <div class="tabs"><button data-tab="stats" class="active">Stats</button><button data-tab="fish" hidden>Fish</button></div>
-    <div id="tab-stats">
-      <div class="section">Leader brain</div>
-      <div id="leader-info" class="msg">No leader yet</div>
-      <div id="charts"></div>
+    <div class="tabs">
+      <button data-tab="statsM" class="active">♂ Stats</button><button data-tab="statsF">♀ Stats</button><button data-tab="god">God mode</button><button data-tab="fish" hidden>Fish</button>
     </div>
+    ${SEXES.map(sex => `
+    <div id="tab-stats${sex}"${sex === 'M' ? '' : ' hidden'}>
+      <div class="section">Leader brain</div>
+      <div id="leader-info-${sex}" class="msg">No leader yet</div>
+      <div id="charts-${sex}"></div>
+    </div>`).join('')}
+    <div id="tab-god" hidden></div>
     <div id="tab-fish" hidden>
       <div id="fish-msg" class="msg"></div>
       <div id="fish-body" hidden>
@@ -40,9 +46,11 @@ export function mountInspector(root: HTMLElement): Inspector {
       </div>
     </div>`;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
-  const fishButton = tabs[1];
+  const tabButton = (name: string) => tabs.find(t => t.dataset.tab === name)!;
+  const fishButton = tabButton('fish');
+  const godButton = tabButton('god');
+  const godTab = root.querySelector<HTMLElement>('#tab-god')!;
   const fishTab = root.querySelector<HTMLElement>('#tab-fish')!;
-  const statsTab = root.querySelector<HTMLElement>('#tab-stats')!;
   const msg = root.querySelector<HTMLElement>('#fish-msg')!;
   const body = root.querySelector<HTMLElement>('#fish-body')!;
   const info = root.querySelector<HTMLElement>('#fish-info')!;
@@ -50,16 +58,20 @@ export function mountInspector(root: HTMLElement): Inspector {
   const fill = root.querySelector<HTMLElement>('#energy-fill')!;
   const swatches = root.querySelector<HTMLElement>('.swatches')!;
   const genes = root.querySelector<HTMLElement>('#fish-genes')!;
-  const leaderInfo = root.querySelector<HTMLElement>('#leader-info')!;
 
   const fishBrain = makeCanvas(420, 340);
   fishBrain.className = 'brain';
   body.append(fishBrain, legend(
     '<span style="color:#ffdc5a">●</span> positive · <span style="color:#5aaaff">●</span> negative · brighter = stronger',
   ));
-  const leaderBrain = makeCanvas(420, 340);
-  leaderBrain.className = 'brain';
-  leaderInfo.after(leaderBrain, legend('no live values, the leader may be dead'));
+  const leaders = Object.fromEntries(SEXES.map(sex => {
+    const tab = root.querySelector<HTMLElement>(`#tab-stats${sex}`)!;
+    const info = root.querySelector<HTMLElement>(`#leader-info-${sex}`)!;
+    const brain = makeCanvas(420, 340);
+    brain.className = 'brain';
+    info.after(brain, legend('no live values, the leader may be dead'));
+    return [sex, { tab, info, brain }];
+  })) as Record<Sex, { tab: HTMLElement; info: HTMLElement; brain: HTMLCanvasElement }>;
 
   const swatchCanvases = [0, 1].map(() => {
     const c = makeCanvas(56, 28);
@@ -70,10 +82,14 @@ export function mountInspector(root: HTMLElement): Inspector {
     return { c, label, cell };
   });
 
+  /** The last tab but Fish, to return to when the Fish tab closes. */
+  let statsButton = tabButton('statsM');
   function open(b: HTMLButtonElement): void {
+    if (b !== fishButton) statsButton = b;
     tabs.forEach(t => t.classList.toggle('active', t === b));
     fishTab.hidden = b !== fishButton;
-    statsTab.hidden = b === fishButton;
+    godTab.hidden = b !== godButton;
+    for (const sex of SEXES) leaders[sex].tab.hidden = b !== tabButton(`stats${sex}`);
   }
   tabs.forEach(b => (b.onclick = () => open(b)));
 
@@ -86,7 +102,7 @@ export function mountInspector(root: HTMLElement): Inspector {
       wanted = id;
       seen = false;
       fishButton.hidden = id === null;
-      open(id === null ? tabs[0] : fishButton);
+      open(id === null ? statsButton : fishButton);
     },
     update(snap) {
       const sel = snap.selected;
@@ -120,13 +136,16 @@ export function mountInspector(root: HTMLElement): Inspector {
         drawBrain(fishBrain.getContext('2d')!, sel.genome, sel.activations);
       }
 
-      if (!statsTab.hidden) {
-        if (snap.leader) {
-          const { hidden, enabledConns } = genomeSize(snap.leader.genome);
-          leaderInfo.textContent = `${snap.leader.living} descendants · ${hidden} hidden · ${enabledConns} links`;
-          drawBrain(leaderBrain.getContext('2d')!, snap.leader.genome);
+      for (const sex of SEXES) {
+        const { tab, info, brain } = leaders[sex];
+        if (tab.hidden) continue;
+        const lead = snap.leaders[sex];
+        if (lead) {
+          const { hidden, enabledConns } = genomeSize(lead.genome);
+          info.textContent = `${lead.living} descendants · ${hidden} hidden · ${enabledConns} links`;
+          drawBrain(brain.getContext('2d')!, lead.genome);
         } else {
-          leaderInfo.textContent = 'No leader yet';
+          info.textContent = 'No leader yet';
         }
       }
     },

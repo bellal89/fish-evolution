@@ -1,8 +1,10 @@
 // Plain data passed from the simulation (worker) to the UI.
 import type { Genome } from './neat/genome';
+import type { Conditions, GodEntry } from './sim/conditions';
 import type { Rock } from './sim/food';
 import type { PredatorKind } from './sim/hunt';
 import type { PredatorState } from './sim/predator';
+import type { GodAction } from './sim/world';
 import type { StatPoint } from './sim/stats';
 import type { ColorGenes, Sex, Traits } from './sim/traits';
 
@@ -50,9 +52,13 @@ export interface Snapshot {
   tick: number;
   extinct: boolean;
   selected: SelectedFish | null;
-  leader: { genome: Genome; living: number } | null;
+  /** The top ancestor of each sex. */
+  leaders: Record<Sex, { genome: Genome; living: number } | null>;
   /** Only when changed. */
   stats?: StatPoint[];
+  conditions: Conditions;
+  /** Only when changed. */
+  godLog?: GodEntry[];
 }
 
 export interface SelectedFish {
@@ -131,7 +137,9 @@ export type ToWorker =
   /** Send the main world as a file. */
   | { type: 'export' }
   /** Replace the main world with the world in a file. */
-  | { type: 'import'; data: ArrayBuffer };
+  | { type: 'import'; data: ArrayBuffer }
+  /** A god action on the main world. */
+  | { type: 'god'; action: GodAction };
 
 /** While the arena is open, the worker sends arena messages instead of snapshots. */
 export type FromWorker =

@@ -78,6 +78,7 @@ test('the view shows the first living fish, or the selected one', () => {
 
 test('the view shows the food eaten by each side', () => {
   const a = new Arena(3, [randomPick, leaderPick], counts);
-  a.worlds[1].events.foodEaten = 7;
+  a.worlds[1].events.M.foodEaten = 3;
+  a.worlds[1].events.F.foodEaten = 4;
   expect(a.view().sides[1].foodEaten).toBe(7);
 });

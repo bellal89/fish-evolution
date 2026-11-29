@@ -10,6 +10,9 @@ const TICK_MS = 1000 / CONFIG.TICKS_PER_SEC;
 
 export interface LoopSave { world: WorldSave; history: StatPoint[] }
 
+/** Saves from before the stats split by sex have a flat history, which the charts cannot show. */
+const perSex = (history: StatPoint[]): StatPoint[] => (history[0] && !('M' in history[0]) ? [] : history);
+
 /** Runs the simulation at the chosen speed and posts snapshots; independent of a real Worker. */
 export class SimLoop {
   private world: World;
@@ -17,6 +20,8 @@ export class SimLoop {
   private speed: Speed = 1;
   private selectedId: number | null = null;
   private statsDirty = false;
+  /** The god log goes out with the next snapshot after a god action, a load, a reset or an import. */
+  private godDirty = true;
   private debt = 0;
   private lastFrame: number | null = null;
   private lastPost = -Infinity;
@@ -35,7 +40,7 @@ export class SimLoop {
       this.world = new World(from);
     } else {
       this.world = new World(from.world);
-      this.stats.history = from.history;
+      this.stats.history = perSex(from.history);
       this.statsDirty = true;
     }
   }
@@ -48,9 +53,10 @@ export class SimLoop {
   importSave(save: LoopSave): void {
     this.world = new World(save.world);
     this.stats = new Stats();
-    this.stats.history = save.history;
+    this.stats.history = perSex(save.history);
     this.selectedId = null;
     this.statsDirty = true;
+    this.godDirty = true;
     this.debt = 0;
   }
 
@@ -58,11 +64,16 @@ export class SimLoop {
     switch (msg.type) {
       case 'speed': this.speed = msg.speed; break;
       case 'select': this.selectedId = msg.id; break;
+      case 'god':
+        this.world.god(msg.action);
+        this.godDirty = true;
+        break;
       case 'reset':
         this.world = new World(msg.seed);
         this.stats = new Stats();
         this.selectedId = null;
         this.statsDirty = true;
+        this.godDirty = true;
         this.debt = 0;
         break;
       case 'arenaOpen': {
@@ -119,8 +130,14 @@ export class SimLoop {
     }
     this.advance(elapsed, this.speed, () => this.stepMain(), () => this.world.extinct);
     if (post) {
-      this.post({ type: 'snapshot', snap: makeSnapshot(this.world, this.selectedId, this.statsDirty ? this.stats.history : undefined) });
+      this.post({ type: 'snapshot', snap: makeSnapshot(
+        this.world,
+        this.selectedId,
+        this.statsDirty ? this.stats.history : undefined,
+        this.godDirty ? this.world.godLog : undefined,
+      ) });
       this.statsDirty = false;
+      this.godDirty = false;
     }
   }
 

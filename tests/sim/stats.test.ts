@@ -3,21 +3,36 @@ import { CONFIG } from '../../src/sim/config';
 import { Stats, modeHue } from '../../src/sim/stats';
 import { World } from '../../src/sim/world';
 
-test('sample appends one point and resets event counters', () => {
+test('sample computes each sex over its own fish and resets event counters', () => {
   const w = new World(1);
   const s = new Stats();
   for (let i = 0; i < 50; i++) w.step();
-  w.events.attacks = 4; w.events.escapes = 3; w.events.lifespansOfDead = [10, 20]; w.events.foodEaten = 10;
+  for (const f of w.fish) f.traits.size = f.sex === 'M' ? 10 : 20;
+  w.events.F.attacks = 4; w.events.F.escapes = 3; w.events.F.lifespansOfDead = [10, 20]; w.events.F.foodEaten = 10;
+  w.events.M.matings = 2; w.events.M.lifespansOfDead = [];
   s.sample(w);
   const p = s.history[0];
   expect(s.history).toHaveLength(1);
-  expect(p.population).toBe(w.fish.length);
-  expect(p.males + p.females).toBe(p.population);
-  expect(p.escapeRate).toBeCloseTo(0.75);
-  expect(p.avgLifespan).toBe(15);
-  expect(p.foodPerFish).toBeCloseTo(10 / p.population);
-  expect(w.events.attacks).toBe(0);
-  expect(w.events.lifespansOfDead).toEqual([]);
+  expect(p.M.count + p.F.count).toBe(w.fish.length);
+  expect(p.M.avgSize).toBe(10);
+  expect(p.F.avgSize).toBe(20);
+  expect(p.F.escapeRate).toBeCloseTo(0.75);
+  expect(p.M.escapeRate).toBe(0);
+  expect(p.F.avgLifespan).toBe(15);
+  expect(p.M.avgLifespan).toBe(0);
+  expect(p.F.foodPerFish).toBeCloseTo(10 / p.F.count);
+  expect(p.M.matingsPerFish).toBeCloseTo(2 / p.M.count);
+  expect(w.events.F.attacks).toBe(0);
+  expect(w.events.F.lifespansOfDead).toEqual([]);
+});
+
+test('a sex with no fish has zero rates', () => {
+  const w = new World(1);
+  w.fish = w.fish.filter(f => f.sex === 'M');
+  w.events.F.foodEaten = 5;
+  const s = new Stats();
+  s.sample(w);
+  expect(s.history[0].F).toMatchObject({ count: 0, foodPerFish: 0, matingsPerFish: 0, avgSize: 0 });
 });
 
 test('history downsamples instead of growing forever', () => {
@@ -49,8 +64,8 @@ test('sample stores the most common hue, not the mean; top pattern is the common
   w.fish = males;
   const s = new Stats();
   s.sample(w);
-  expect(s.history[0].topHueM).toBeCloseTo(bin(2), 12);
-  expect(s.history[0].topPatternM).toBe('stripes');
+  expect(s.history[0].M.topHue).toBeCloseTo(bin(2), 12);
+  expect(s.history[0].M.topPattern).toBe('stripes');
 });
 
 test('merging points averages numbers and keeps the earlier most common hue', () => {
@@ -66,6 +81,6 @@ test('merging points averages numbers and keeps the earlier most common hue', ()
   male.traits.size = 8;
   s.sample(w);
   expect(s.history).toHaveLength(CONFIG.STATS_MAX / 2);
-  expect(s.history[s.history.length - 1].topHueM).toBeCloseTo(bin(22), 12);
-  expect(s.history[s.history.length - 1].avgSize).toBe(6);
+  expect(s.history[s.history.length - 1].M.topHue).toBeCloseTo(bin(22), 12);
+  expect(s.history[s.history.length - 1].M.avgSize).toBe(6);
 });
