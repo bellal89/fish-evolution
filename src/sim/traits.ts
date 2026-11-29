@@ -93,36 +93,36 @@ export function crossTraits(a: Traits, b: Traits, rng: Rng): Traits {
   return child as unknown as Traits;
 }
 
-function noisy(x: number, range: Range, rng: Rng): number {
-  return clamp(x + rng.normal() * CONFIG.TRAIT_MUT_SD * (range[1] - range[0]), range[0], range[1]);
+function noisy(x: number, range: Range, rng: Rng, mul: number): number {
+  return clamp(x + rng.normal() * CONFIG.TRAIT_MUT_SD * mul * (range[1] - range[0]), range[0], range[1]);
 }
 
-function noisyHue(h: number, rng: Rng): number {
-  return wrap01(h + rng.normal() * CONFIG.TRAIT_MUT_SD);
+function noisyHue(h: number, rng: Rng, mul: number): number {
+  return wrap01(h + rng.normal() * CONFIG.TRAIT_MUT_SD * mul);
 }
 
-function mutatePattern(p: Pattern, rng: Rng): Pattern {
-  return rng.chance(CONFIG.P_PATTERN_MUT) ? rng.pick(PATTERNS) : p;
+function mutatePattern(p: Pattern, rng: Rng, mul: number): Pattern {
+  return rng.chance(Math.min(1, CONFIG.P_PATTERN_MUT * mul)) ? rng.pick(PATTERNS) : p;
 }
 
-function mutateColor(c: ColorGenes, rng: Rng): ColorGenes {
+function mutateColor(c: ColorGenes, rng: Rng, mul: number): ColorGenes {
   return {
-    hue: noisyHue(c.hue, rng),
-    brightness: noisy(c.brightness, R.brightness, rng),
-    pattern: mutatePattern(c.pattern, rng),
-    patternCount: Math.round(noisy(c.patternCount, R.patternCount, rng)),
-    hue2: noisyHue(c.hue2, rng),
+    hue: noisyHue(c.hue, rng, mul),
+    brightness: noisy(c.brightness, R.brightness, rng, mul),
+    pattern: mutatePattern(c.pattern, rng, mul),
+    patternCount: Math.round(noisy(c.patternCount, R.patternCount, rng, mul)),
+    hue2: noisyHue(c.hue2, rng, mul),
   };
 }
 
-/** Returns a mutated copy; the input is untouched. */
-export function mutateTraits(t: Traits, rng: Rng): Traits {
+/** Returns a mutated copy; the input is untouched. `mul` scales how much and how often it mutates. */
+export function mutateTraits(t: Traits, rng: Rng, mul = 1): Traits {
   const m = { ...t };
-  for (const k of SCALAR_KEYS) m[k] = noisy(t[k], R[k], rng);
-  m.colorM = mutateColor(t.colorM, rng);
-  m.colorF = mutateColor(t.colorF, rng);
-  m.prefHue = noisyHue(t.prefHue, rng);
-  m.prefPattern = mutatePattern(t.prefPattern, rng);
+  for (const k of SCALAR_KEYS) m[k] = noisy(t[k], R[k], rng, mul);
+  m.colorM = mutateColor(t.colorM, rng, mul);
+  m.colorF = mutateColor(t.colorF, rng, mul);
+  m.prefHue = noisyHue(t.prefHue, rng, mul);
+  m.prefPattern = mutatePattern(t.prefPattern, rng, mul);
   return m;
 }
 

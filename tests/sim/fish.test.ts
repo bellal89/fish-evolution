@@ -189,3 +189,9 @@ test('waste age kills: isDead when age + wasteAge reaches lifespan, maturity use
   const young = mk(g => { g.wasteAge = maturityAge(g); });
   expect(isMature(young)).toBe(false);
 });
+
+test('pollution multiplies waste harm', () => {
+  const f = mk(g => { g.x = 100; g.y = 100; });
+  const speck = { x: 100, y: 100, amount: 1, size: 0 };
+  expect(wasteHarm(f, [speck], 2)).toBe(2 * CONFIG.WASTE_AGE_TICKS);
+});

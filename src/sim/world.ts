@@ -4,6 +4,7 @@ import { CONFIG } from './config';
 import {
   advanceAge, applyOutputs, createFish, excrete, isDead, maxEnergy, payCost, updateReady, wasteHarm, type Fish,
 } from './fish';
+import { DEFAULT_CONDITIONS, PRESETS, type Conditions, type GodEntry } from './conditions';
 import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
@@ -65,6 +66,10 @@ export interface WorldSave {
   lineage: Lineage;
   tracker: InnovationTracker;
   leaderHistory: LeaderEntry[];
+  /** Absent in saves from before god mode. */
+  conditions?: Conditions;
+  godLog?: GodEntry[];
+  nutrientDebt?: number;
 }
 
 const revive = <T>(o: T, cls: { prototype: object }): T => Object.setPrototypeOf(o, cls.prototype);
@@ -81,6 +86,10 @@ export class World {
   leaderHistory: LeaderEntry[] = [];
   events = newEvents();
   extinct = false;
+  conditions: Conditions = { ...DEFAULT_CONDITIONS };
+  godLog: GodEntry[] = [];
+  /** Nutrients the god took out of the tank that the fish still hold. */
+  nutrientDebt = 0;
 
   private readonly rng: Rng;
   /** An arena world has no mating. */
@@ -148,19 +157,32 @@ export class World {
       this.lineage = revive(from.lineage, Lineage);
       this.tracker = revive(from.tracker, InnovationTracker);
       this.fish = from.fish.map(f => ({ ...f, brain: new Network(f.genome) }));
+      this.conditions = from.conditions ?? { ...DEFAULT_CONDITIONS };
+      this.godLog = from.godLog ?? [];
+      this.nutrientDebt = from.nutrientDebt ?? 0;
     }
 
     this.senseCtx = {
       food: this.foodGrid, dirt: this.dirtGrid, fish: this.fishGrid, predators: this.predators, alarms: this.alarms,
-      tick: 0, bg: makeBackground(this.food.rocks), tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
+      tick: 0, bg: this.background(), tankW: CONFIG.TANK_W, tankH: CONFIG.TANK_H,
     };
     this.predView = { fish: this.fishGrid, eggs: this.eggs, bg: this.senseCtx.bg };
   }
 
+  private background() {
+    return makeBackground(this.food.rocks, PRESETS[this.conditions.preset].habitats);
+  }
+
   save(): WorldSave {
-    const { tick, nextId, extinct, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory } = this;
+    const {
+      tick, nextId, extinct, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory,
+      conditions, godLog, nutrientDebt,
+    } = this;
     const fish = this.fish.map(({ brain: _, ...f }) => f);
-    return { tick, nextId, extinct, fish, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory };
+    return {
+      tick, nextId, extinct, fish, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory,
+      conditions, godLog, nutrientDebt,
+    };
   }
 
   totalNutrients(): number {
@@ -220,7 +242,7 @@ export class World {
       f.lastOutputs = f.brain.activate(f.lastInputs);
       applyOutputs(f, f.lastOutputs, TANK_W, TANK_H);
       this.eat(f);
-      f.wasteAge += wasteHarm(f, this.dirtGrid.query(f.x, f.y, f.traits.size + MAX_FISH_SIZE + CONFIG.EAT_REACH));
+      f.wasteAge += wasteHarm(f, this.dirtGrid.query(f.x, f.y, f.traits.size + MAX_FISH_SIZE + CONFIG.EAT_REACH), this.conditions.pollutionMul);
       payCost(f);
       const waste = excrete(f);
       if (waste > 0) this.food.addWaste(f.x, f.y, waste);
@@ -259,7 +281,7 @@ export class World {
       if (!a.ready || mated.has(a)) continue;
       for (const b of this.fishGrid.query(a.x, a.y, a.traits.size + MAX_FISH_SIZE)) {
         if (b === a || mated.has(b) || !canMate(a, b)) continue;
-        for (const egg of mate(a, b, this.rng, this.tracker, this.tick, this.newId)) {
+        for (const egg of mate(a, b, this.rng, this.tracker, this.tick, this.newId, this.conditions.mutationMul)) {
           this.eggs.push(egg);
           this.lineage.born(egg.id, egg.parents, egg.genome, egg.traits, egg.sex);
         }

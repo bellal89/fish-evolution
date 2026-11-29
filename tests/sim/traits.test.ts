@@ -173,3 +173,9 @@ test('attraction of a perfect banded match is capped at 1', () => {
   const perfect = female({ hue: 0.3, brightness: 1, pattern: 'bands', patternCount: 3, hue2: 0 });
   expect(attraction(t, perfect, 'F')).toBe(1);
 });
+
+test('mutateTraits with mul 0 returns equal traits', () => {
+  const rng = new Rng(4);
+  const t = randomTraits(rng);
+  for (let i = 0; i < 100; i++) expect(mutateTraits(t, rng, 0)).toEqual(t);
+});

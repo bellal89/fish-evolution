@@ -111,7 +111,7 @@ test('a fish in the bubbles feels movers weaker', () => {
     const me = makeFish(x, 300);
     const pred: SensingPredator = { x: x + 90, y: 300, speed: 4, maxSpeed: 4, size: 6, kind: 'shallow', state: 'patrol' };
     const ctx = makeCtx([me, makeFish(x + 90, 310, { speed: 3 })], [], [pred]);
-    return run(me, { ...ctx, bg: makeBackground([]) })[IN('felt front')];
+    return run(me, { ...ctx, bg: makeBackground([], CONFIG.HABITATS) })[IN('felt front')];
   };
   expect(felt(800)).toBeGreaterThan(0);
   expect(felt(1500)).toBeCloseTo(felt(800) * (1 - CONFIG.BUBBLE_NOISE));

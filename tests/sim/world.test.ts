@@ -344,3 +344,20 @@ test('a mating counts once for each sex', () => {
   expect(w.events.M.matings).toBeGreaterThan(0);
   expect(w.events.F.matings).toBe(w.events.M.matings);
 }, 30_000);
+
+test('conditions, god log and nutrient debt survive a save; an old save loads with defaults', () => {
+  const w = new World(5);
+  w.conditions = { foodMul: 2, mutationMul: 0.5, pollutionMul: 4, preset: 'redBottom' };
+  w.godLog = [{ tick: 3, label: 'Red bottom' }];
+  w.nutrientDebt = 7;
+  const b = new World(structuredClone(w.save()));
+  expect(b.conditions).toEqual(w.conditions);
+  expect(b.godLog).toEqual(w.godLog);
+  expect(b.nutrientDebt).toBe(7);
+
+  const { conditions: _c, godLog: _g, nutrientDebt: _n, ...old } = structuredClone(new World(5).save());
+  const o = new World(old);
+  expect(o.conditions).toEqual({ foodMul: 1, mutationMul: 1, pollutionMul: 1, preset: 'default' });
+  expect(o.godLog).toEqual([]);
+  expect(o.nutrientDebt).toBe(0);
+});

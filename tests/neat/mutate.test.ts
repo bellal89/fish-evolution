@@ -91,3 +91,10 @@ test('toggle re-enables a disabled conn', () => {
   for (let i = 0; i < 1000; i++) if (mutateGenome(g, rng, t).conns.some(c => c.enabled)) toggled++;
   expect(toggled).toBeGreaterThan(0);
 });
+
+test('mul 0 changes no weights and adds no nodes', () => {
+  const t = new InnovationTracker(20);
+  const rng = new Rng(11);
+  const g = createMinimalGenome(4, 2, rng, t);
+  for (let i = 0; i < 100; i++) expect(mutateGenome(g, rng, t, 0)).toEqual(g);
+});
