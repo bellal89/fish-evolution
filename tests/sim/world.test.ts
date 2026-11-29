@@ -361,3 +361,9 @@ test('conditions, god log and nutrient debt survive a save; an old save loads wi
   expect(o.godLog).toEqual([]);
   expect(o.nutrientDebt).toBe(0);
 });
+
+test('a save with events not split by sex loads and steps', () => {
+  const save = structuredClone(new World(1).save());
+  (save as { events: unknown }).events = { lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 };
+  expect(() => new World(save).step()).not.toThrow();
+});

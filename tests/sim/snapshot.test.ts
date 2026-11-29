@@ -36,14 +36,12 @@ test('snapshot copies do not alias the live world', () => {
   expect(snap.fish[0].x).toBe(x);
 });
 
-test('snapshot shows the expressed color, scaled algae and the leader', () => {
+test('snapshot shows the expressed color and scaled algae', () => {
   const { w } = setup();
-  const [m, f] = w.fish;
-  w.lineage.born(-1, [m.id, f.id], m.genome, m.traits, 'M');
+  const f = w.fish[1];
   const snap = makeSnapshot(w, null);
   expect(snap.fish[1].color).toBe(expressedColor(f.traits, f.sex));
   expect(snap.food.algae[0].biomass).toBe(w.food.algae[0].biomass / CONFIG.ALGAE_MAX);
-  expect(snap.leaders.M?.living).toBe(1);
 });
 
 test('snapshot lists bodies with their shape and fade', () => {
