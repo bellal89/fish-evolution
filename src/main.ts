@@ -1,8 +1,11 @@
 import './style.css';
 import type { FromWorker, Snapshot, ToWorker } from './protocol';
+import type { GodEntry } from './sim/conditions';
+import type { StatPoint } from './sim/stats';
 import { mountArena } from './ui/arena';
 import { mountCharts } from './ui/charts';
 import { mountControls, simTime } from './ui/controls';
+import { mountGod } from './ui/god';
 import { pickFish } from './ui/pick';
 import { mountInspector } from './ui/inspector';
 import { drawAquarium } from './ui/render';
@@ -26,6 +29,7 @@ const send = (m: ToWorker): void => {
   if (m.type === 'reset') inspector.setWanted(null);
   worker.postMessage(m);
 };
+const god = mountGod(document.getElementById('tab-god')!, send);
 const arena = mountArena(arenaRoot, send);
 let arenaOpen = false;
 const controls = mountControls(document.getElementById('bar')!, send, open => {
@@ -41,14 +45,21 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let snap: Snapshot | null = null;
+let stats: StatPoint[] = [];
+let godLog: GodEntry[] = [];
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const m = e.data;
   switch (m.type) {
     case 'snapshot':
       snap = m.snap;
       controls.update(snap);
-      if (snap.stats) for (const c of charts) c.update(snap.stats);
+      if (snap.stats || snap.godLog) {
+        stats = snap.stats ?? stats;
+        godLog = snap.godLog ?? godLog;
+        for (const c of charts) c.update(stats, godLog);
+      }
       inspector.update(snap);
+      god.update(snap);
       break;
     case 'arena': arena.update(m.arena); break;
     case 'exported': download(new Blob([m.data]), `fish-evolution-${simTime(m.tick).replaceAll(':', '-')}.json.gz`); break;

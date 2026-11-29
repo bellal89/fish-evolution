@@ -26,7 +26,7 @@ const SEXES: Sex[] = ['M', 'F'];
 export function mountInspector(root: HTMLElement): Inspector {
   root.innerHTML = `
     <div class="tabs">
-      <button data-tab="statsM" class="active">♂ Stats</button><button data-tab="statsF">♀ Stats</button><button data-tab="fish" hidden>Fish</button>
+      <button data-tab="statsM" class="active">♂ Stats</button><button data-tab="statsF">♀ Stats</button><button data-tab="god">God mode</button><button data-tab="fish" hidden>Fish</button>
     </div>
     ${SEXES.map(sex => `
     <div id="tab-stats${sex}"${sex === 'M' ? '' : ' hidden'}>
@@ -34,6 +34,7 @@ export function mountInspector(root: HTMLElement): Inspector {
       <div id="leader-info-${sex}" class="msg">No leader yet</div>
       <div id="charts-${sex}"></div>
     </div>`).join('')}
+    <div id="tab-god" hidden></div>
     <div id="tab-fish" hidden>
       <div id="fish-msg" class="msg"></div>
       <div id="fish-body" hidden>
@@ -45,7 +46,10 @@ export function mountInspector(root: HTMLElement): Inspector {
       </div>
     </div>`;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
-  const fishButton = tabs[2];
+  const tabButton = (name: string) => tabs.find(t => t.dataset.tab === name)!;
+  const fishButton = tabButton('fish');
+  const godButton = tabButton('god');
+  const godTab = root.querySelector<HTMLElement>('#tab-god')!;
   const fishTab = root.querySelector<HTMLElement>('#tab-fish')!;
   const msg = root.querySelector<HTMLElement>('#fish-msg')!;
   const body = root.querySelector<HTMLElement>('#fish-body')!;
@@ -78,13 +82,14 @@ export function mountInspector(root: HTMLElement): Inspector {
     return { c, label, cell };
   });
 
-  /** The last stats tab, to return to when the Fish tab closes. */
-  let statsButton = tabs[0];
+  /** The last tab but Fish, to return to when the Fish tab closes. */
+  let statsButton = tabButton('statsM');
   function open(b: HTMLButtonElement): void {
     if (b !== fishButton) statsButton = b;
     tabs.forEach(t => t.classList.toggle('active', t === b));
     fishTab.hidden = b !== fishButton;
-    for (const sex of SEXES) leaders[sex].tab.hidden = b !== tabs[SEXES.indexOf(sex)];
+    godTab.hidden = b !== godButton;
+    for (const sex of SEXES) leaders[sex].tab.hidden = b !== tabButton(`stats${sex}`);
   }
   tabs.forEach(b => (b.onclick = () => open(b)));
 

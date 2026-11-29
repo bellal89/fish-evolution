@@ -68,3 +68,13 @@ test('snapshot has a leader per sex', () => {
   expect(snap.leaders.M).toEqual({ genome: m.genome, living: 1 });
   expect(snap.leaders.F).toEqual({ genome: f.genome, living: 1 });
 });
+
+test('snapshot has conditions always and godLog only when given', () => {
+  const { w } = setup();
+  w.god({ kind: 'preset', preset: 'redBottom' });
+  const plain = makeSnapshot(w, null);
+  expect(plain.conditions.preset).toBe('redBottom');
+  expect(plain.godLog).toBeUndefined();
+  expect(makeSnapshot(w, null, undefined, w.godLog).godLog).toEqual(w.godLog);
+  expect(w.godLog).toHaveLength(1);
+});

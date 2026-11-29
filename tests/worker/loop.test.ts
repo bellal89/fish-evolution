@@ -301,3 +301,26 @@ test('an old flat history is dropped on load', () => {
   loop.frame(0);
   expect(snaps().at(-1)!.stats).toEqual([]);
 });
+
+test('a god message reaches the world', () => {
+  const { loop } = setup();
+  loop.handle({ type: 'god', action: { kind: 'mutation', mul: 2 } });
+  expect(loop.save().world.conditions!.mutationMul).toBe(2);
+});
+
+test('the god log is sent on the first snapshot and after a god action only', () => {
+  const { loop, snaps } = setup();
+  const lastLog = () => structuredClone(snaps().at(-1)!.godLog);
+  loop.frame(0);
+  expect(lastLog()).toEqual([]);
+  loop.frame(1000);
+  expect(lastLog()).toBeUndefined();
+  loop.handle({ type: 'god', action: { kind: 'preset', preset: 'redBottom' } });
+  loop.frame(2000);
+  expect(lastLog()).toHaveLength(1);
+  loop.frame(3000);
+  expect(lastLog()).toBeUndefined();
+  loop.handle({ type: 'reset', seed: 2 });
+  loop.frame(4000);
+  expect(lastLog()).toEqual([]);
+});

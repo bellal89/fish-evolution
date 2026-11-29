@@ -15,7 +15,7 @@ const W = CONFIG.TANK_W, H = CONFIG.TANK_H;
 const rng = new Rng(4);
 const tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
 const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker);
-const bg = makeBackground([]);
+const bg = makeBackground([], CONFIG.HABITATS);
 const WATER_H = H - CONFIG.SAND_H;
 const FISH_X = W / 2, Y = 20;
 

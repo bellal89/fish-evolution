@@ -16,7 +16,7 @@ const rng = new Rng(4);
 const tracker = new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT);
 const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker);
 // No rocks: the bottom left is plain sand, outside the bubbles.
-const bg = makeBackground([]);
+const bg = makeBackground([], CONFIG.HABITATS);
 
 function movingFish(id: number, x: number, y: number, speed: number): Fish {
   const traits = randomTraits(new Rng(id));

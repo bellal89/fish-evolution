@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import type { Habitats } from './conditions';
 import type { Rock } from './food';
 import type { Pattern } from './traits';
 
@@ -27,8 +28,8 @@ export function zoneAt(x: number, y: number, rocks: readonly Rock[]): Zone {
 }
 
 /** Shared, non-allocating background lookup for a tank with these rocks. */
-export function makeBackground(rocks: readonly Rock[]): (x: number, y: number) => Background {
-  const make = (zone: Zone, noise: number): Background => ({ ...CONFIG.HABITATS[zone], noise });
+export function makeBackground(rocks: readonly Rock[], habitats: Habitats): (x: number, y: number) => Background {
+  const make = (zone: Zone, noise: number): Background => ({ ...habitats[zone], noise });
   const water = make('water', 0);
   const algae = make('algae', 0);
   const bubbles = make('bubbles', CONFIG.BUBBLE_NOISE);

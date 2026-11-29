@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
+import { PRESETS } from '../../src/sim/conditions';
 import { makeBackground, zoneAt } from '../../src/sim/habitat';
 
 const H = CONFIG.TANK_H;
@@ -21,7 +22,7 @@ test('inside a rock is bottom, whatever the column', () => {
 });
 
 test('the bubbles noise reaches the bottom band, the rest has none', () => {
-  const bg = makeBackground([]);
+  const bg = makeBackground([], CONFIG.HABITATS);
   expect(bg(1500, 300).noise).toBe(CONFIG.BUBBLE_NOISE);
   expect(bg(1500, H - CONFIG.SAND_H - 10)).toMatchObject({ texture: 'spots', hue: CONFIG.HABITATS.bottom.hue, noise: CONFIG.BUBBLE_NOISE });
   expect(bg(800, 300).noise).toBe(0);
@@ -30,6 +31,12 @@ test('the bubbles noise reaches the bottom band, the rest has none', () => {
 });
 
 test('the lookup does not allocate per call', () => {
-  const bg = makeBackground([]);
+  const bg = makeBackground([], CONFIG.HABITATS);
   expect(bg(800, 300)).toBe(bg(810, 310));
+});
+
+test('makeBackground uses the given habitats', () => {
+  const bg = makeBackground([], PRESETS.redBottom.habitats);
+  expect(bg(800, H - 10).hue).toBe(0);
+  expect(bg(800, 300).hue).toBe(CONFIG.HABITATS.water.hue);
 });
