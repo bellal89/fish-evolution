@@ -1,4 +1,5 @@
 import { CONFIG } from '../sim/config';
+import type { GodEntry } from '../sim/conditions';
 import type { SexStats, StatPoint } from '../sim/stats';
 import type { Sex } from '../sim/traits';
 import { drawFishIcon } from './render';
@@ -12,6 +13,29 @@ export function trend(values: number[]): number[] {
     if (i >= w) sum -= values[i - w];
     return sum / Math.min(i + 1, w);
   });
+}
+
+/** The x of a tick on a chart spanning ticks first..last (the sparkline's x); null outside the span. */
+export function markX(tick: number, first: number, last: number, width: number): number | null {
+  if (tick < first || tick > last) return null;
+  return 1 + ((tick - first) / (last - first)) * (width - 2);
+}
+
+/** A thin dashed vertical line at each x. */
+function drawMarks(canvas: HTMLCanvasElement, xs: number[]): void {
+  const ctx = canvas.getContext('2d')!;
+  ctx.save();
+  ctx.strokeStyle = '#fff';
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  for (const x of xs) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** One small line chart; all lines share the y range (from 0 for non-negative data). A faint line is thin and pale. */
@@ -100,7 +124,7 @@ function drawHueStrip(canvas: HTMLCanvasElement, hues: number[]): void {
   });
 }
 
-export function mountCharts(root: HTMLElement, sex: Sex): { update(history: StatPoint[]): void } {
+export function mountCharts(root: HTMLElement, sex: Sex): { update(history: StatPoint[], log: GodEntry[]): void } {
   root.innerHTML = '';
   /** Appends a titled row; returns the span for its value text. */
   function addRow(title: string, body: HTMLElement): HTMLElement {
@@ -134,8 +158,10 @@ export function mountCharts(root: HTMLElement, sex: Sex): { update(history: Stat
   addRow('Top pattern', patBody);
 
   return {
-    update(history) {
+    update(history, log) {
       const last = history.at(-1);
+      const marks = (canvas: HTMLCanvasElement): number[] =>
+        history.length < 2 ? [] : log.flatMap(e => markX(e.tick, history[0].tick, last!.tick, canvas.width) ?? []);
       for (const { row, canvas, value } of rows) {
         const lines = row.lines.map(l => {
           const raw = history.map(l.get);
@@ -145,11 +171,13 @@ export function mountCharts(root: HTMLElement, sex: Sex): { update(history: Stat
           ...(row.smooth ? [{ values: l.raw, color: l.color, faint: true }] : []),
           { values: l.shown, color: l.color },
         ]));
+        drawMarks(canvas, marks(canvas));
         value.textContent = last
           ? lines.map(l => `${l.name ? l.name + ' ' : ''}${row.fmt(l.shown.at(-1)!)}`).join(' · ')
           : '';
       }
       drawHueStrip(hueCanvas, history.map(p => p[sex].topHue));
+      drawMarks(hueCanvas, marks(hueCanvas));
       label.textContent = last ? last[sex].topPattern : '';
       if (last) {
         const hue = last[sex].topHue;

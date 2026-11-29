@@ -1,5 +1,7 @@
 import './style.css';
 import type { FromWorker, Snapshot, ToWorker } from './protocol';
+import type { GodEntry } from './sim/conditions';
+import type { StatPoint } from './sim/stats';
 import { mountArena } from './ui/arena';
 import { mountCharts } from './ui/charts';
 import { mountControls, simTime } from './ui/controls';
@@ -43,13 +45,19 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let snap: Snapshot | null = null;
+let stats: StatPoint[] = [];
+let godLog: GodEntry[] = [];
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const m = e.data;
   switch (m.type) {
     case 'snapshot':
       snap = m.snap;
       controls.update(snap);
-      if (snap.stats) for (const c of charts) c.update(snap.stats);
+      if (snap.stats || snap.godLog) {
+        stats = snap.stats ?? stats;
+        godLog = snap.godLog ?? godLog;
+        for (const c of charts) c.update(stats, godLog);
+      }
       inspector.update(snap);
       god.update(snap);
       break;
