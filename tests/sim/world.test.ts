@@ -410,10 +410,12 @@ describe('god', () => {
   test('food x0.5 converges to half and never goes negative', () => {
     const w = new World(1);
     w.god({ kind: 'food', mul: 0.5 });
+    let min = Infinity;
     for (let i = 0; i < 3000; i++) {
       w.step();
-      for (const c of w.field.cells) expect(c).toBeGreaterThanOrEqual(0);
+      min = Math.min(min, ...w.field.cells);
     }
+    expect(min).toBeGreaterThanOrEqual(0);
     expect(Math.abs(w.totalNutrients() - 0.5 * CONFIG.TOTAL_NUTRIENTS)).toBeLessThan(0.01 * CONFIG.TOTAL_NUTRIENTS * 0.5);
   }, 30_000);
 
