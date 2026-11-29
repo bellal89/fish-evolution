@@ -51,3 +51,10 @@ canvas.brain { width: 100%; background: #0a1a23; border-radius: 6px; margin-top:
 .pick-list { position: absolute; z-index: 1; top: 100%; left: 0; margin-top: 4px; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; background: #0e222d; border: 1px solid #3a5868; border-radius: 6px; padding: 4px; }
 .picker .pick-row { display: flex; align-items: center; gap: 6px; border: none; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .picker .pick-row:disabled { color: #567; cursor: default; }
+.god-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.god-row span { width: 120px; color: #dfe; }
+.god-row button { color: #dfe; background: #12303d; border: 1px solid #3a5868; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.god-row button.active { background: #2f6f8a; border-color: #7fc4de; }
+.god-row button:disabled { opacity: 0.4; cursor: default; }
+.god-row b { min-width: 1.5em; text-align: center; }
+.god-log { color: #8ab; font-size: 12px; }

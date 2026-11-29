@@ -2,6 +2,7 @@ import './style.css';
 import type { FromWorker, Snapshot, ToWorker } from './protocol';
 import { mountArena } from './ui/arena';
 import { mountCharts } from './ui/charts';
+import { mountGod } from './ui/god';
 import { mountControls, simTime } from './ui/controls';
 import { pickFish } from './ui/pick';
 import { mountInspector } from './ui/inspector';
@@ -26,6 +27,7 @@ const send = (m: ToWorker): void => {
   if (m.type === 'reset') inspector.setWanted(null);
   worker.postMessage(m);
 };
+const god = mountGod(document.getElementById('tab-god')!, send);
 const arena = mountArena(arenaRoot, send);
 let arenaOpen = false;
 const controls = mountControls(document.getElementById('bar')!, send, open => {
@@ -49,6 +51,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
       controls.update(snap);
       if (snap.stats) for (const c of charts) c.update(snap.stats);
       inspector.update(snap);
+      god.update(snap);
       break;
     case 'arena': arena.update(m.arena); break;
     case 'exported': download(new Blob([m.data]), `fish-evolution-${simTime(m.tick).replaceAll(':', '-')}.json.gz`); break;
