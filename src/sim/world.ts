@@ -175,9 +175,10 @@ export class World {
   private spawnPredator(kind: PredatorKind): void {
     const { TANK_W: w, TANK_H: h, PRED_SIZE } = CONFIG;
     const waterH = h - CONFIG.SAND_H;
+    const x = this.rng.range(PRED_SIZE, w - PRED_SIZE);
     this.predators.push(kind === 'shallow'
-      ? createPredator('shallow', this.rng.range(PRED_SIZE, w - PRED_SIZE), this.rng.range(PRED_SIZE, waterH - PRED_SIZE), this.rng.range(-Math.PI, Math.PI))
-      : createPredator('deep', this.rng.range(PRED_SIZE, w - PRED_SIZE), waterH - PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
+      ? createPredator('shallow', x, this.rng.range(PRED_SIZE, waterH - PRED_SIZE), this.rng.range(-Math.PI, Math.PI))
+      : createPredator('deep', x, waterH - PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
   }
 
   /** Changes the conditions of the main world. A no-op (the same value, no predator to remove or room for one) is not logged. */
@@ -196,7 +197,7 @@ export class World {
           if (!last) return;
           this.predators.splice(this.predators.lastIndexOf(last), 1);
           if (last.gut > 0) this.food.addWaste(last.x, last.y, last.gut);
-          label = `\u22121 ${action.pred}`;
+          label = `−1 ${action.pred}`;
         }
         break;
       }
@@ -211,18 +212,18 @@ export class World {
           for (let i = 0; i < this.field.cells.length; i++) this.field.cells[i] += perCell;
         }
         this.conditions.foodMul = action.mul;
-        label = `food \u00d7${action.mul}`;
+        label = `food ×${action.mul}`;
         break;
       }
       case 'mutation':
         if (action.mul === this.conditions.mutationMul) return;
         this.conditions.mutationMul = action.mul;
-        label = `mutations \u00d7${action.mul}`;
+        label = `mutations ×${action.mul}`;
         break;
       case 'pollution':
         if (action.mul === this.conditions.pollutionMul) return;
         this.conditions.pollutionMul = action.mul;
-        label = `pollution \u00d7${action.mul}`;
+        label = `pollution ×${action.mul}`;
         break;
       case 'preset':
         if (action.preset === this.conditions.preset) return;
