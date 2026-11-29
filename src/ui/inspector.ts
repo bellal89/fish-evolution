@@ -78,7 +78,10 @@ export function mountInspector(root: HTMLElement): Inspector {
     return { c, label, cell };
   });
 
+  /** The last stats tab, to return to when the Fish tab closes. */
+  let statsButton = tabs[0];
   function open(b: HTMLButtonElement): void {
+    if (b !== fishButton) statsButton = b;
     tabs.forEach(t => t.classList.toggle('active', t === b));
     fishTab.hidden = b !== fishButton;
     for (const sex of SEXES) leaders[sex].tab.hidden = b !== tabs[SEXES.indexOf(sex)];
@@ -94,7 +97,7 @@ export function mountInspector(root: HTMLElement): Inspector {
       wanted = id;
       seen = false;
       fishButton.hidden = id === null;
-      open(id === null ? tabs[0] : fishButton);
+      open(id === null ? statsButton : fishButton);
     },
     update(snap) {
       const sel = snap.selected;
