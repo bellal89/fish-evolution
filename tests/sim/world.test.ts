@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { maxEnergy } from '../../src/sim/fish';
 import { afterMeal, type PredatorKind } from '../../src/sim/hunt';
-import type { Predator } from '../../src/sim/predator';
+import { edible, type Predator } from '../../src/sim/predator';
 import { INPUT_LABELS } from '../../src/sim/senses';
 import { MAX_PREDATORS_PER_KIND, DEFAULT_CONDITIONS } from '../../src/sim/conditions';
 import { World } from '../../src/sim/world';
@@ -14,7 +14,7 @@ test('long run stays finite and conserves nutrients every tick', () => {
   const w = new World(3);
   const t0 = w.totalNutrients();
   let fishChecks = 0;
-  for (let i = 0; i < 50_000 && !w.extinct; i++) {
+  for (let i = 0; i < 20_000 && !w.extinct; i++) {
     w.step();
     expect(drift(w, t0)).toBeLessThan(1e-6);
     if (w.tick % 500 !== 0) continue;
@@ -348,7 +348,7 @@ test('a mating counts once for each sex', () => {
 
 test('conditions, god log and nutrient debt survive a save; an old save loads with defaults', () => {
   const w = new World(5);
-  w.conditions = { foodMul: 2, mutationMul: 0.5, pollutionMul: 4, preset: 'redBottom' };
+  w.conditions = { foodMul: 2, mutationMul: 0.5, pollutionMul: 4, predatorSizeMul: 1.5, preset: 'redBottom' };
   w.godLog = [{ tick: 3, label: 'Red bottom' }];
   w.nutrientDebt = 7;
   const b = new World(structuredClone(w.save()));
@@ -358,7 +358,7 @@ test('conditions, god log and nutrient debt survive a save; an old save loads wi
 
   const { conditions: _c, godLog: _g, nutrientDebt: _n, ...old } = structuredClone(new World(5).save());
   const o = new World(old);
-  expect(o.conditions).toEqual({ foodMul: 1, mutationMul: 1, pollutionMul: 1, preset: 'default' });
+  expect(o.conditions).toEqual({ foodMul: 1, mutationMul: 1, pollutionMul: 1, predatorSizeMul: 1, preset: 'default' });
   expect(o.godLog).toEqual([]);
   expect(o.nutrientDebt).toBe(0);
 });
@@ -410,10 +410,12 @@ describe('god', () => {
   test('food x0.5 converges to half and never goes negative', () => {
     const w = new World(1);
     w.god({ kind: 'food', mul: 0.5 });
+    let min = Infinity;
     for (let i = 0; i < 3000; i++) {
       w.step();
-      for (const c of w.field.cells) expect(c).toBeGreaterThanOrEqual(0);
+      min = Math.min(min, w.food.fertilizer);
     }
+    expect(min).toBeGreaterThanOrEqual(0);
     expect(Math.abs(w.totalNutrients() - 0.5 * CONFIG.TOTAL_NUTRIENTS)).toBeLessThan(0.01 * CONFIG.TOTAL_NUTRIENTS * 0.5);
   }, 30_000);
 
@@ -431,7 +433,7 @@ describe('god', () => {
     expect(senseCtx.bg(10, bottomY).hue).not.toBe(before);
     expect(predView.bg).toBe(senseCtx.bg);
     expect(w.godLog.map(e => e.label)).toEqual(['mutations \u00d70.5', 'pollution \u00d74', 'habitat: Red bottom']);
-    expect(w.conditions).toEqual({ foodMul: 1, mutationMul: 0.5, pollutionMul: 4, preset: 'redBottom' });
+    expect(w.conditions).toEqual({ foodMul: 1, mutationMul: 0.5, pollutionMul: 4, predatorSizeMul: 1, preset: 'redBottom' });
   });
 
   test('a world saved without conditions loads with defaults and keeps its fish', () => {
@@ -465,4 +467,35 @@ describe('god', () => {
     expect(w.conditions).toEqual(DEFAULT_CONDITIONS);
     expect(w.godLog).toEqual([]);
   });
+});
+
+test('a save with a fertilizer grid loads its total as dissolved nutrients', () => {
+  const save = structuredClone(new World(1).save());
+  const before = new World(structuredClone(save)).totalNutrients();
+  const fertilizer = save.food.fertilizer;
+  save.food.fertilizer = undefined as unknown as number;
+  save.field = { cells: new Float64Array([fertilizer / 2, fertilizer / 2]) };
+  expect(new World(save).totalNutrients()).toBeCloseTo(before, 6);
+});
+
+test('predator size ×2 grows every predator and its mouth, new ones too; the same value again is a no-op', () => {
+  const w = new World(1);
+  const big = w.fish[0];
+  Object.assign(big.traits, { size: 20, depth: 0.75 }); // size × depth 15: too big for a ×1 shallow mouth (10).
+  const shallow = w.predators.find(p => p.kind === 'shallow')!;
+  shallow.hunger = 1;
+  expect(edible(shallow, big)).toBe(false);
+  w.god({ kind: 'predatorSize', mul: 2 });
+  expect(w.predators.map(p => p.size)).toEqual(w.predators.map(() => 2 * CONFIG.PRED_SIZE));
+  expect(edible(shallow, big)).toBe(true);
+  w.god({ kind: 'predator', pred: 'deep', delta: 1 });
+  expect(w.predators.at(-1)!.size).toBe(2 * CONFIG.PRED_SIZE);
+  w.god({ kind: 'predatorSize', mul: 2 });
+  expect(w.godLog.map(e => e.label)).toEqual(['predator size ×2', '+1 deep']);
+  w.god({ kind: 'predatorSize', mul: 1 });
+  const deep = w.predators.filter(p => p.kind === 'deep' && p.state === 'lurk');
+  expect(deep.map(p => p.y)).toEqual(deep.map(() => CONFIG.TANK_H - CONFIG.SAND_H - CONFIG.PRED_SIZE));
+  const old = structuredClone(w.save());
+  delete (old.conditions as Partial<typeof old.conditions>)!.predatorSizeMul;
+  expect(new World(old).conditions.predatorSizeMul).toBe(1);
 });

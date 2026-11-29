@@ -2,15 +2,16 @@ import { expect, test } from 'vitest';
 import { CONFIG } from '../../src/sim/config';
 import { FoodSystem } from '../../src/sim/food';
 import { lightAt } from '../../src/sim/light';
-import { FertilizerField } from '../../src/sim/nutrients';
 import { Rng } from '../../src/sim/rng';
 
 const W = CONFIG.TANK_W, H = CONFIG.TANK_H;
 
-function makeField(level: number): FertilizerField {
-  const f = new FertilizerField(CONFIG.FIELD_COLS, CONFIG.FIELD_ROWS, W, H);
-  f.cells.fill(level);
-  return f;
+/** A food system whose water holds this many nutrients. */
+function makeFood(seed: number, fertilizer: number): { food: FoodSystem; rng: Rng } {
+  const rng = new Rng(seed);
+  const food = new FoodSystem(rng, W, H);
+  food.fertilizer = fertilizer;
+  return { food, rng };
 }
 
 test('rocks sit on the sand inside the tank, algae on the sand and rock tops', () => {
@@ -34,46 +35,35 @@ test('rocks sit on the sand inside the tank, algae on the sand and rock tops', (
   }
 });
 
-test('food step conserves field+food total', () => {
-  const f = makeField(1);
-  const rng = new Rng(1);
-  const food = new FoodSystem(rng, W, H);
+test('food step conserves its total, dissolved nutrients included', () => {
+  const { food, rng } = makeFood(1, 2000);
   food.addWaste(100, 100, 50);
-  const before = f.total() + food.total();
-  for (let i = 0; i < 3000; i++) {
-    food.step(f, rng);
-    f.diffuse(0.1);
-  }
-  expect(f.total() + food.total()).toBeCloseTo(before, 4);
+  const before = food.total();
+  for (let i = 0; i < 3000; i++) food.step(rng);
+  expect(food.total()).toBeCloseTo(before, 6);
   expect(food.plankton.length).toBeGreaterThan(0);
   for (const p of food.plankton) expect(p.y >= 0 && p.y <= H - CONFIG.SAND_H && p.x >= 0 && p.x <= W).toBe(true);
 });
 
-// Few ticks, so that neither field runs out.
+// Few ticks, so that neither runs out.
 test('algae grows faster with more fertilizer', () => {
-  const run = (level: number) => {
-    const f = makeField(level);
-    const rng = new Rng(2);
-    const food = new FoodSystem(rng, W, H);
-    for (let i = 0; i < 10; i++) food.step(f, rng);
+  const run = (fertilizer: number) => {
+    const { food, rng } = makeFood(2, fertilizer);
+    for (let i = 0; i < 10; i++) food.step(rng);
     return food.algae.reduce((s, a) => s + a.biomass, 0);
   };
-  expect(run(2)).toBeGreaterThan(run(0.2));
+  expect(run(5000)).toBeGreaterThan(run(500));
 });
 
 test('algae biomass never exceeds the cap', () => {
-  const f = makeField(50);
-  const rng = new Rng(3);
-  const food = new FoodSystem(rng, W, H);
-  for (let i = 0; i < 2000; i++) food.step(f, rng);
+  const { food, rng } = makeFood(3, 100_000);
+  for (let i = 0; i < 2000; i++) food.step(rng);
   for (const a of food.algae) expect(a.biomass).toBeLessThanOrEqual(CONFIG.ALGAE_MAX + 1e-9);
 });
 
 test('eatAlgae and removePlankton return what was actually taken', () => {
-  const f = makeField(5);
-  const rng = new Rng(4);
-  const food = new FoodSystem(rng, W, H);
-  for (let i = 0; i < 300; i++) food.step(f, rng);
+  const { food, rng } = makeFood(4, 10_000);
+  for (let i = 0; i < 300; i++) food.step(rng);
   const cell = food.algae[0];
   const have = cell.biomass;
   expect(food.eatAlgae(cell, have + 100)).toBe(have);
@@ -84,41 +74,37 @@ test('eatAlgae and removePlankton return what was actually taken', () => {
   expect(food.removePlankton(p)).toBe(0);
 });
 
-test('no plankton spawns from a field at the minimum', () => {
-  const rng = new Rng(6);
-  const food = new FoodSystem(rng, W, H);
-  food.step(makeField(CONFIG.PLANKTON_FERT_MIN), rng);
+test('no plankton spawns from water with less than one plankton of nutrients', () => {
+  const { food, rng } = makeFood(6, CONFIG.PLANKTON_AMOUNT - 0.01);
+  food.algae.length = 0;
+  food.step(rng);
   expect(food.plankton).toEqual([]);
 });
 
-test('waste sinks, then dissolves into the field once on the bottom', () => {
-  const f = makeField(0);
-  const rng = new Rng(5);
-  const food = new FoodSystem(rng, W, H);
+test('waste sinks, then dissolves into the water once on the bottom', () => {
+  const { food, rng } = makeFood(5, 0);
   food.algae.length = 0;
   food.addWaste(800, 100, 10);
   const w = food.waste[0];
-  food.step(f, rng);
+  food.step(rng);
   expect(w.y).toBeGreaterThan(100);
-  expect(f.total()).toBeGreaterThan(0);
-  for (let i = 0; i < 5000; i++) food.step(f, rng);
+  expect(food.fertilizer).toBeGreaterThan(0);
+  for (let i = 0; i < 5000; i++) food.step(rng);
   expect(food.waste.length).toBe(0);
-  expect(f.total() + food.total()).toBeCloseTo(10, 6);
+  expect(food.total()).toBeCloseTo(10, 6);
 });
 
 test('plankton spawns across the whole width', () => {
-  const rng = new Rng(7);
-  const food = new FoodSystem(rng, W, H);
-  for (let i = 0; i < 50; i++) food.step(makeField(5), rng);
+  const { food, rng } = makeFood(7, 10_000);
+  for (let i = 0; i < 50; i++) food.step(rng);
   const thirds = [0, 0, 0];
   for (const p of food.plankton) thirds[Math.min(2, Math.floor((p.x / W) * 3))]++;
   for (const n of thirds) expect(n).toBeGreaterThan(0);
 });
 
 test('plankton spawns mostly where the light is strong, not just lit', () => {
-  const rng = new Rng(11);
-  const food = new FoodSystem(rng, W, H);
-  for (let i = 0; i < 50; i++) food.step(makeField(5), rng);
+  const { food, rng } = makeFood(11, 10_000);
+  for (let i = 0; i < 50; i++) food.step(rng);
   const meanLight = food.plankton.reduce((s, p) => s + lightAt(p.y), 0) / food.plankton.length;
   expect(meanLight).toBeGreaterThan(0.58);
   const meanY = food.plankton.reduce((s, p) => s + p.y, 0) / food.plankton.length;
@@ -126,36 +112,34 @@ test('plankton spawns mostly where the light is strong, not just lit', () => {
 });
 
 test('plankton dies off in the dark and dissolves; under the light it lives', () => {
-  const f = makeField(0);
-  const rng = new Rng(8);
-  const food = new FoodSystem(rng, W, H);
+  const { food, rng } = makeFood(8, 0);
   food.algae.length = 0;
   const lit = { x: 0, y: 0, vx: 0, vy: 0, amount: 1 };
-  food.plankton = [lit, ...Array.from({ length: 50 }, () => ({ x: W, y: H - CONFIG.SAND_H - 1, vx: 0, vy: 0, amount: 1 }))];
-  for (let i = 0; i < 3000; i++) food.step(f, rng);
+  const dark = Array.from({ length: 50 }, () => ({ x: W, y: H - CONFIG.SAND_H - 1, vx: 0, vy: 0, amount: 1 }));
+  food.plankton = [lit, ...dark];
+  for (let i = 0; i < 3000; i++) food.step(rng);
   expect(food.plankton).toContain(lit);
-  expect(food.plankton.length).toBeLessThan(30); // The floor is dim (light 0.3), not black, so about half survive.
-  expect(f.total() + food.total()).toBeCloseTo(51, 6);
+  // The floor is dim (light 0.3), not black, so about half survive. The dead feed new plankton, so count only these.
+  expect(dark.filter(p => food.plankton.includes(p)).length).toBeLessThan(30);
+  expect(food.total()).toBeCloseTo(51, 6);
 });
 
 test('a body sinks, rests below the floor, dissolves in BODY_DISSOLVE_TICKS', () => {
-  const f = makeField(0);
-  const rng = new Rng(9);
-  const food = new FoodSystem(rng, W, H);
+  const { food, rng } = makeFood(9, 0);
   food.algae.length = 0;
   food.addBody(800, 100, 50, 10, 0);
   const b = food.bodies[0];
-  food.step(f, rng);
+  food.step(rng);
   expect(b.y).toBeGreaterThan(100);
-  expect(f.total()).toBe(0); // No release while it sinks.
+  expect(food.fertilizer).toBe(0); // No release while it sinks.
   let lastY = -1;
-  while (b.y !== lastY) { lastY = b.y; food.step(f, rng); }
+  while (b.y !== lastY) { lastY = b.y; food.step(rng); }
   expect(b.y).toBe(H - CONFIG.SAND_H + CONFIG.BODY_REST_DEPTH * 10);
   // The loop above ran one bottom tick already.
-  for (let i = 0; i < CONFIG.BODY_DISSOLVE_TICKS - 2; i++) food.step(f, rng);
+  for (let i = 0; i < CONFIG.BODY_DISSOLVE_TICKS - 2; i++) food.step(rng);
   expect(food.bodies).toEqual([b]);
   expect(b.amount).toBeCloseTo(50 / CONFIG.BODY_DISSOLVE_TICKS, 9);
-  food.step(f, rng);
+  food.step(rng);
   expect(food.bodies).toEqual([]);
-  expect(f.total() + food.total()).toBeCloseTo(50, 9);
+  expect(food.total()).toBeCloseTo(50, 9);
 });

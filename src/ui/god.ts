@@ -1,5 +1,5 @@
 import type { Snapshot, ToWorker } from '../protocol';
-import { MAX_PREDATORS_PER_KIND, MULS, PRESETS, type Conditions, type HabitatPreset } from '../sim/conditions';
+import { MAX_PREDATORS_PER_KIND, MULS, PRED_SIZE_MULS, PRESETS, type Conditions, type HabitatPreset } from '../sim/conditions';
 import type { PredatorKind } from '../sim/hunt';
 import { simTime } from './controls';
 
@@ -12,10 +12,13 @@ const PREDATORS: { pred: PredatorKind; label: string }[] = [
   { pred: 'shallow', label: 'Shallow predators' },
   { pred: 'deep', label: 'Deep predators' },
 ];
-const MULTIPLIERS: { kind: 'food' | 'mutation' | 'pollution'; key: keyof Conditions; label: string }[] = [
-  { kind: 'food', key: 'foodMul', label: 'Food' },
-  { kind: 'mutation', key: 'mutationMul', label: 'Mutations' },
-  { kind: 'pollution', key: 'pollutionMul', label: 'Pollution' },
+const MULTIPLIERS: {
+  kind: 'food' | 'mutation' | 'pollution' | 'predatorSize'; key: keyof Conditions; label: string; steps: readonly number[];
+}[] = [
+  { kind: 'predatorSize', key: 'predatorSizeMul', label: 'Predator size', steps: PRED_SIZE_MULS },
+  { kind: 'food', key: 'foodMul', label: 'Food', steps: MULS },
+  { kind: 'mutation', key: 'mutationMul', label: 'Mutations', steps: MULS },
+  { kind: 'pollution', key: 'pollutionMul', label: 'Pollution', steps: MULS },
 ];
 
 function button(text: string, onclick: () => void): HTMLButtonElement {
@@ -46,9 +49,9 @@ export function mountGod(root: HTMLElement, send: (m: ToWorker) => void): God {
     return { pred, n, minus, plus };
   });
 
-  const muls = MULTIPLIERS.map(({ kind, key, label }) => {
+  const muls = MULTIPLIERS.map(({ kind, key, label, steps }) => {
     const r = row(root, label);
-    const buttons = MULS.map(mul => {
+    const buttons = steps.map(mul => {
       const b = button(`×${mul}`, () => send({ type: 'god', action: { kind, mul } }));
       r.append(b);
       return { mul, b };

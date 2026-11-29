@@ -9,7 +9,7 @@ test('sample computes each sex over its own fish and resets event counters', () 
   for (let i = 0; i < 50; i++) w.step();
   for (const f of w.fish) f.traits.size = f.sex === 'M' ? 10 : 20;
   w.events.F.attacks = 4; w.events.F.escapes = 3; w.events.F.lifespansOfDead = [10, 20]; w.events.F.foodEaten = 10;
-  w.events.M.matings = 2;
+  w.events.M.matings = 2; w.events.M.lifespansOfDead = [];
   s.sample(w);
   const p = s.history[0];
   expect(s.history).toHaveLength(1);

@@ -83,11 +83,6 @@ export const CONFIG = {
   VIS_PATTERN_MATCH: 0.25,
 
   // Nutrients and food
-  /** Fertilizer field resolution. */
-  FIELD_COLS: 64,
-  FIELD_ROWS: 36,
-  /** Fraction of the neighbour difference exchanged per tick by diffusion. */
-  FERT_DIFFUSION: 0.1,
   ALGAE_CELLS: 80,
   ROCK_COUNT: 4,
   /** Algae cells that sit on each rock top (the rest lie along the bottom). */
@@ -104,13 +99,11 @@ export const CONFIG = {
   ALGAE_ROCK_SPREAD: 0.6,
   ALGAE_INIT: 1,
   ALGAE_MAX: 10,
-  /** Fraction of local fertilizer converted to algae biomass per tick. */
-  ALGAE_GROWTH: 0.002,
+  /** Share of the dissolved fertilizer that each algae cell takes per tick. */
+  ALGAE_GROWTH: 8.7e-7,
   PLANKTON_TRIES: 110,
   /** Fraction of the light lost from the surface to the sand. */
   LIGHT_DEPTH_FADE: 0.7,
-  /** Local fertilizer needed before plankton can spawn. */
-  PLANKTON_FERT_MIN: 0.5,
   PLANKTON_AMOUNT: 2,
   /** Spawn chance is the light raised to this power, so plankton crowds the surface. */
   PLANKTON_LIGHT_POWER: 3,
@@ -121,7 +114,7 @@ export const CONFIG = {
   PLANKTON_DRIFT: 0.02,
   PLANKTON_DAMPING: 0.98,
   WASTE_SINK_SPEED: 0.5,
-  /** Fraction of a waste particle that dissolves into the field per tick. */
+  /** Fraction of a waste particle that dissolves into the water per tick. */
   WASTE_DISSOLVE_RATE: 0.002,
   /** Ticks a waste particle lies on the bottom before dissolving fully. */
   WASTE_BOTTOM_TICKS: 120,
@@ -129,7 +122,7 @@ export const CONFIG = {
   BODY_SINK_SPEED: 1.5,
   /** A body rests this far below the floor line, as a fraction of its size. */
   BODY_REST_DEPTH: 1.5,
-  /** Ticks a body lies on the bottom while it dissolves into the field. */
+  /** Ticks a body lies on the bottom while it dissolves into the water. */
   BODY_DISSOLVE_TICKS: 3000,
 
   // Senses
@@ -238,6 +231,8 @@ export const CONFIG = {
   DEEP_SENSE_RADIUS: 220,
   /** The deep predator strikes a picked fish this close. */
   DEEP_STRIKE_RANGE: 110,
+  /** The deep predator sees a fully visible fish this far, still or not; a camouflaged one only closer. */
+  DEEP_SIGHT_RANGE: 110,
   /** Deep predator's strike speed, per tick. */
   DEEP_DASH_SPEED: 4.6,
   /** Deep predator's max heading change per tick, radians; fast enough to strike a fish right above it. */

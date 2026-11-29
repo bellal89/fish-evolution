@@ -10,7 +10,6 @@ import {
 import { makeBackground } from './habitat';
 import { FoodSystem, type AlgaeCell, type Dirt, type Plankton } from './food';
 import { Lineage, type LeaderEntry } from './lineage';
-import { FertilizerField } from './nutrients';
 import { afterMeal, wantsToHunt, type PredatorKind } from './hunt';
 import { DeepAmbusher } from './deep';
 import {
@@ -34,7 +33,7 @@ export interface SexEvents {
 
 export type GodAction =
   | { kind: 'predator'; pred: PredatorKind; delta: 1 | -1 }
-  | { kind: 'food' | 'mutation' | 'pollution'; mul: number }
+  | { kind: 'food' | 'mutation' | 'pollution' | 'predatorSize'; mul: number }
   | { kind: 'preset'; preset: HabitatPreset };
 
 export type WorldEvents = Record<Sex, SexEvents>;
@@ -68,7 +67,8 @@ export interface WorldSave {
   alarms: Alarm[];
   events: WorldEvents;
   rng: Rng;
-  field: FertilizerField;
+  /** Saves from before the fertilizer became one pool hold it on a grid. */
+  field?: { cells: ArrayLike<number> };
   food: FoodSystem;
   lineage: Lineage;
   tracker: InnovationTracker;
@@ -87,7 +87,6 @@ export class World {
   eggs: Egg[] = [];
   predators: Predator[] = [];
   readonly food: FoodSystem;
-  readonly field: FertilizerField;
   readonly lineage = new Lineage();
   /** The leader every LEADER_SNAPSHOT_TICKS, oldest first. */
   leaderHistory: LeaderEntry[] = [];
@@ -122,7 +121,6 @@ export class World {
       const { TANK_W: w, TANK_H: h } = CONFIG;
       const waterH = h - CONFIG.SAND_H;
       this.rng = new Rng(from);
-      this.field = new FertilizerField(CONFIG.FIELD_COLS, CONFIG.FIELD_ROWS, w, h);
       this.food = new FoodSystem(this.rng, w, h);
 
       const count = arena ? arena.count : CONFIG.INITIAL_FISH;
@@ -140,22 +138,20 @@ export class World {
       for (let i = 0; i < (arena ? arena.shallow : 1); i++) this.spawnPredator('shallow');
       for (let i = 0; i < (arena ? arena.deep : 1); i++) this.spawnPredator('deep');
 
-      // Whatever the fish and the initial algae do not hold starts as fertilizer, spread evenly.
-      const fishEnergy = this.fish.length * CONFIG.INITIAL_FISH_ENERGY;
-      const perCell = (CONFIG.TOTAL_NUTRIENTS - fishEnergy - this.food.total()) / this.field.cells.length;
-      this.field.cells.fill(perCell);
+      // Whatever the fish and the initial algae do not hold starts dissolved in the water.
+      this.food.fertilizer = CONFIG.TOTAL_NUTRIENTS - this.fish.length * CONFIG.INITIAL_FISH_ENERGY - this.food.total();
     } else {
       ({ tick: this.tick, nextId: this.nextId, extinct: this.extinct, eggs: this.eggs,
         predators: this.predators, alarms: this.alarms, leaderHistory: this.leaderHistory } = from);
       // Saves from before the split by sex count events for both sexes together; drop them.
       if ('M' in from.events) this.events = from.events;
       this.rng = revive(from.rng, Rng);
-      this.field = revive(from.field, FertilizerField);
       this.food = revive(from.food, FoodSystem);
+      if (from.field) this.food.fertilizer = Array.from(from.field.cells).reduce((a, b) => a + b, 0);
       this.lineage = revive(from.lineage, Lineage);
       this.tracker = revive(from.tracker, InnovationTracker);
       this.fish = from.fish.map(f => ({ ...f, brain: new Network(f.genome) }));
-      this.conditions = from.conditions ?? { ...DEFAULT_CONDITIONS };
+      this.conditions = { ...DEFAULT_CONDITIONS, ...from.conditions };
       this.godLog = from.godLog ?? [];
       this.nutrientDebt = from.nutrientDebt ?? 0;
     }
@@ -176,9 +172,11 @@ export class World {
     const { TANK_W: w, TANK_H: h, PRED_SIZE } = CONFIG;
     const waterH = h - CONFIG.SAND_H;
     const x = this.rng.range(PRED_SIZE, w - PRED_SIZE);
-    this.predators.push(kind === 'shallow'
+    const p = kind === 'shallow'
       ? createPredator('shallow', x, this.rng.range(PRED_SIZE, waterH - PRED_SIZE), this.rng.range(-Math.PI, Math.PI))
-      : createPredator('deep', x, waterH - PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI));
+      : createPredator('deep', x, waterH - PRED_SIZE, this.rng.chance(0.5) ? 0 : Math.PI);
+    p.size = PRED_SIZE * this.conditions.predatorSizeMul;
+    this.predators.push(p);
   }
 
   /** Changes the conditions of the main world. A no-op (the same value, no predator to remove or room for one) is not logged. */
@@ -208,8 +206,7 @@ export class World {
         else {
           const cancelled = Math.min(this.nutrientDebt, delta);
           this.nutrientDebt -= cancelled;
-          const perCell = (delta - cancelled) / this.field.cells.length;
-          for (let i = 0; i < this.field.cells.length; i++) this.field.cells[i] += perCell;
+          this.food.fertilizer += delta - cancelled;
         }
         this.conditions.foodMul = action.mul;
         label = `food ×${action.mul}`;
@@ -225,6 +222,16 @@ export class World {
         this.conditions.pollutionMul = action.mul;
         label = `pollution ×${action.mul}`;
         break;
+      case 'predatorSize':
+        if (action.mul === this.conditions.predatorSizeMul) return;
+        this.conditions.predatorSizeMul = action.mul;
+        for (const p of this.predators) {
+          p.size = CONFIG.PRED_SIZE * action.mul;
+          // A lurking deep predator lies on the bottom, which moves with its size.
+          if (p.kind === 'deep' && p.state === 'lurk') p.y = CONFIG.TANK_H - CONFIG.SAND_H - p.size;
+        }
+        label = `predator size ×${action.mul}`;
+        break;
       case 'preset':
         if (action.preset === this.conditions.preset) return;
         this.conditions.preset = action.preset;
@@ -235,31 +242,20 @@ export class World {
     this.godLog.push({ tick: this.tick, label });
   }
 
-  /** Pays the nutrient debt from the fertilizer, taking from each cell in proportion to what it holds, so none goes below 0. */
-  private payDebt(): void {
-    const cells = this.field.cells;
-    const total = this.field.total();
-    const pay = Math.min(this.nutrientDebt, total);
-    if (pay <= 0) return;
-    const share = pay / total;
-    for (let i = 0; i < cells.length; i++) cells[i] -= cells[i] * share;
-    this.nutrientDebt -= pay;
-  }
-
   save(): WorldSave {
     const {
-      tick, nextId, extinct, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory,
+      tick, nextId, extinct, eggs, predators, alarms, events, rng, food, lineage, tracker, leaderHistory,
       conditions, godLog, nutrientDebt,
     } = this;
     const fish = this.fish.map(({ brain: _, ...f }) => f);
     return {
-      tick, nextId, extinct, fish, eggs, predators, alarms, events, rng, field, food, lineage, tracker, leaderHistory,
+      tick, nextId, extinct, fish, eggs, predators, alarms, events, rng, food, lineage, tracker, leaderHistory,
       conditions, godLog, nutrientDebt,
     };
   }
 
   totalNutrients(): number {
-    let s = this.field.total() + this.food.total();
+    let s = this.food.total();
     for (const f of this.fish) s += f.energy + f.gut;
     for (const e of this.eggs) s += e.energy;
     for (const p of this.predators) s += p.gut;
@@ -275,9 +271,8 @@ export class World {
     this.stepPredators();
     this.hatchEggs();
     this.removeDead();
-    this.food.step(this.field, this.rng);
-    if (this.nutrientDebt > 0) this.payDebt();
-    this.field.diffuse(CONFIG.FERT_DIFFUSION);
+    this.food.step(this.rng);
+    this.nutrientDebt -= this.food.takeFertilizer(this.nutrientDebt);
     this.tick++;
     if (this.tick % CONFIG.LEADER_SNAPSHOT_TICKS === 0) this.storeLeader();
     this.extinct = this.fish.length === 0 && this.eggs.length === 0;
