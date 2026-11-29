@@ -15,10 +15,11 @@ export function trend(values: number[]): number[] {
   });
 }
 
-/** The x of a tick on a chart spanning ticks first..last (the sparkline's x); null outside the span. */
-export function markX(tick: number, first: number, last: number, width: number): number | null {
-  if (tick < first || tick > last) return null;
-  return 1 + ((tick - first) / (last - first)) * (width - 2);
+/** The sparkline x of the first point sampled at or after `tick`; null outside the history. */
+export function markX(tick: number, ticks: number[], width: number): number | null {
+  if (tick < ticks[0]) return null;
+  const i = ticks.findIndex(t => t >= tick);
+  return i < 0 ? null : 1 + (i / (ticks.length - 1)) * (width - 2);
 }
 
 /** A thin dashed vertical line at each x. */
@@ -160,8 +161,9 @@ export function mountCharts(root: HTMLElement, sex: Sex): { update(history: Stat
   return {
     update(history, log) {
       const last = history.at(-1);
+      const ticks = history.map(p => p.tick);
       const marks = (canvas: HTMLCanvasElement): number[] =>
-        history.length < 2 ? [] : log.flatMap(e => markX(e.tick, history[0].tick, last!.tick, canvas.width) ?? []);
+        history.length < 2 ? [] : log.flatMap(e => markX(e.tick, ticks, canvas.width) ?? []);
       for (const { row, canvas, value } of rows) {
         const lines = row.lines.map(l => {
           const raw = history.map(l.get);

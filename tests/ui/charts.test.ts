@@ -16,13 +16,11 @@ test('the female tab has no fin row', () => {
   expect(titles('F')).not.toContain('Male fin length');
 });
 
-test('markX maps ticks to the sparkline x and drops ticks outside', () => {
-  expect(markX(50, 0, 100, 102)).toBe(51);
-  expect(markX(-1, 0, 100, 102)).toBeNull();
-  expect(markX(101, 0, 100, 102)).toBeNull();
-});
-
-test('markX stays right after a merge', () => {
-  const ticks = [0, 600, 1200];
-  expect(markX(300, ticks[0], ticks.at(-1)!, 102)).toBe(1 + 0.25 * 100);
+test('markX puts a tick at the first point sampled at or after it, as the sparkline spaces points', () => {
+  // Merged points are 600 ticks apart, newer ones 300: the sparkline still spaces them evenly.
+  const ticks = [0, 600, 1200, 1500, 1800];
+  expect(markX(1200, ticks, 102)).toBe(1 + 0.5 * 100);
+  expect(markX(1201, ticks, 102)).toBe(1 + 0.75 * 100);
+  expect(markX(-1, ticks, 102)).toBeNull();
+  expect(markX(1801, ticks, 102)).toBeNull();
 });
