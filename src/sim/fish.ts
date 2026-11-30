@@ -1,5 +1,5 @@
 import { Network } from '../neat/network';
-import { genomeSize, type Genome } from '../neat/genome';
+import type { Genome } from '../neat/genome';
 import { CONFIG } from './config';
 import type { Dirt } from './food';
 import { keepInTank, wrapAngle } from './geom';
@@ -36,7 +36,7 @@ export interface Fish {
 
 /** Age at which a fish can mate: later for a bigger body and a bigger brain. */
 export function maturityAge(f: Fish): number {
-  return CONFIG.MATURITY_TICKS_PER_SIZE * f.traits.size + CONFIG.MATURITY_TICKS_PER_NODE * genomeSize(f.genome).hidden;
+  return CONFIG.MATURITY_TICKS_PER_SIZE * f.traits.size + CONFIG.MATURITY_TICKS_PER_NODE * f.brain.size.hidden;
 }
 
 export function isMature(f: Fish): boolean {
@@ -74,7 +74,7 @@ export function topSpeed(f: Fish): number {
 /** Energy spent this tick: upkeep, movement, turning and brain. */
 export function tickCost(f: Fish): number {
   const { size } = f.traits;
-  const { hidden, enabledConns } = genomeSize(f.genome);
+  const { hidden, enabledConns } = f.brain.size;
   return (
     CONFIG.BASE_COST * size +
     CONFIG.MOVE_COST * size * f.speed * f.speed +

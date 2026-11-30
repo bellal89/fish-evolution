@@ -99,12 +99,6 @@ function smellOf(p: { x: number; y: number; amount: number }, px: number, py: nu
   return d2 <= SMELL_R2 ? p.amount / Math.max(d2, SMELL_MIN2) : 0;
 }
 
-/** Within distance r of (x, y), with the same test as SpatialGrid.query. */
-function within(p: { x: number; y: number }, x: number, y: number, r: number): boolean {
-  const dx = p.x - x, dy = p.y - y;
-  return dx * dx + dy * dy <= r * r;
-}
-
 function feel(f: SensingFish, mx: number, my: number, speed: number, maxSpeed: number, gain: number): void {
   const dx = mx - f.x, dy = my - f.y;
   const d = Math.hypot(dx, dy);
@@ -143,7 +137,11 @@ export function sense(f: SensingFish, ctx: SenseContext, out: Float32Array): voi
   const smellR = CONFIG.SMELL_RADIUS + CONFIG.SMELL_SIDE_OFFSET + 1;
   let left = 0, right = 0;
   for (const p of ctx.food.query(f.x, f.y, Math.max(foodR, smellR))) {
-    if (within(p, f.x, f.y, foodR)) castAt(f, CH_FOOD, p.x, p.y, CONFIG.SENSE_FOOD_RADIUS, viewRange);
+    const dx = p.x - f.x, dy = p.y - f.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 <= foodR * foodR) castAt(f, CH_FOOD, p.x, p.y, CONFIG.SENSE_FOOD_RADIUS, viewRange);
+    // Beyond smellR from the center, the item is out of smell range of both nostrils.
+    if (d2 > smellR * smellR) continue;
     left += smellOf(p, lx, ly);
     right += smellOf(p, rx, ry);
   }
