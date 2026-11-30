@@ -30,6 +30,7 @@ npx tsx scripts/headless.ts [seed] [ticks]
 - **Population**: all fish, males and females.
 - **Eggs**: eggs waiting to hatch.
 - **Avg lifespan**: average age of the fish that died between samples.
+- **Deaths per minute**: fish that died, by cause: eaten by the shallow or the deep predator, starved, or of old age (waste makes a fish old sooner).
 - **Offspring per fish**: average children of living fish.
 - **Size**, **Speed**: average body genes.
 - **Hidden neurons**, **Connections**: average brain size.
@@ -57,7 +58,7 @@ Under each side you see the fish alive, the food they ate, the time since the st
 
 **Export** downloads the main world as `fish-evolution-<time>.json.gz`: the world, its charts and the leader history. The "Population extinct" screen has its own Export button, so you can also save a world that died out. **Import** replaces the current world with the world from such a file, after a confirmation. A file from another version of the app does not open, and the current world does not change.
 
-Print a summary of an exported world (population, genes, most common hues, top lineages, leader history):
+Print a summary of an exported world (population, genes, most common hues, top lineages, leader history, deaths by cause over the last 30 sim minutes):
 
 ```sh
 npx tsx scripts/inspect.ts <file>

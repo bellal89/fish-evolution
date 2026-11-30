@@ -1,6 +1,7 @@
 import { CONFIG } from '../sim/config';
 import type { GodEntry } from '../sim/conditions';
 import type { SexStats, StatPoint } from '../sim/stats';
+import { DEATH_CAUSES, type DeathCause } from '../sim/world';
 import type { Sex } from '../sim/traits';
 import { drawFishIcon } from './render';
 
@@ -85,6 +86,16 @@ const one = (title: string, get: (p: StatPoint) => number, color: string, fmt = 
 
 const SEX_COLOR: Record<Sex, string> = { M: '#6ab0ff', F: '#ff8ac0' };
 
+const DEATH_LINE: Record<DeathCause, { name: string; color: string }> = {
+  shallow: { name: 'shallow', color: '#f88' },
+  deep: { name: 'deep', color: '#c9a' },
+  starved: { name: 'hunger', color: '#fc8' },
+  old: { name: 'age', color: '#b8e0a0' },
+};
+
+/** Samples per minute of sim time: a sample's death count times this is deaths per minute. */
+const SAMPLES_PER_MIN = (60 * CONFIG.TICKS_PER_SEC) / CONFIG.STATS_EVERY;
+
 /** The rows of one sex's tab; only males have a fin row. */
 export function rowsFor(sex: Sex): Row[] {
   const s = (p: StatPoint): SexStats => p[sex];
@@ -92,6 +103,12 @@ export function rowsFor(sex: Sex): Row[] {
     one('Population', p => s(p).count, SEX_COLOR[sex], int),
     one('Eggs', p => p.eggs, '#f5e6a0', int, true),
     one('Avg lifespan', p => s(p).avgLifespan, '#b8e0a0', secs, true),
+    {
+      title: 'Deaths per minute',
+      lines: DEATH_CAUSES.map(c => ({ ...DEATH_LINE[c], get: (p: StatPoint) => s(p).deaths[c] * SAMPLES_PER_MIN })),
+      fmt: int,
+      smooth: true,
+    },
     one('Offspring per fish', p => s(p).avgChildren, '#e0b0ff'),
     one('Size', p => s(p).avgSize, '#9ad'),
     one('Speed', p => s(p).avgSpeed, '#fc8'),

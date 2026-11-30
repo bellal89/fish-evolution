@@ -2,7 +2,7 @@ import { genomeSize } from '../neat/genome';
 import { CONFIG } from './config';
 import { PATTERNS, expressedColor, type Pattern } from './traits';
 import type { Fish } from './fish';
-import { newEvents, type SexEvents, type World } from './world';
+import { DEATH_CAUSES, newEvents, type DeathCause, type SexEvents, type World } from './world';
 
 export interface SexStats {
   count: number;
@@ -21,6 +21,8 @@ export interface SexStats {
   escapeRate: number;
   foodPerFish: number;
   matingsPerFish: number;
+  /** Fish of this sex that died since the last sample, by cause. */
+  deaths: Record<DeathCause, number>;
 }
 
 export interface StatPoint {
@@ -70,6 +72,7 @@ function sexStats(fish: Fish[], e: SexEvents): SexStats {
     escapeRate: e.attacks > 0 ? e.escapes / e.attacks : 0,
     foodPerFish: n > 0 ? e.foodEaten / n : 0,
     matingsPerFish: n > 0 ? e.matings / n : 0,
+    deaths: e.deaths,
   };
 }
 
@@ -102,10 +105,11 @@ export class Stats {
 
 /** Averages the numbers; a mode has no counts to merge, so the merged stats keep the earlier one. */
 function mergeSex(a: SexStats, b: SexStats): SexStats {
-  const m = { ...a };
+  const m = { ...a, deaths: { ...a.deaths } };
   for (const k of Object.keys(a) as (keyof SexStats)[]) {
-    if (k === 'topHue' || k === 'topPattern') continue;
+    if (k === 'topHue' || k === 'topPattern' || k === 'deaths') continue;
     (m[k] as number) = ((a[k] as number) + (b[k] as number)) / 2;
   }
+  for (const c of DEATH_CAUSES) m.deaths[c] = (a.deaths[c] + b.deaths[c]) / 2;
   return m;
 }

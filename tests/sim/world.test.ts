@@ -82,6 +82,7 @@ test('a hungry predator strikes and eats a touching fish, stops the strike and a
   expect(w.events.M.escapes).toBe(0);
   expect(w.events.M.lifespansOfDead).toEqual([1]);
   expect(w.events.F.lifespansOfDead).toEqual([]);
+  expect(w.events.M.deaths).toEqual({ shallow: 1, deep: 0, starved: 0, old: 0 });
   expect(p.hunger).toBe(afterMeal(1, f.traits.size));
   expect([p.state, p.targetId]).toEqual(['patrol', null]);
   w.step();
@@ -136,6 +137,7 @@ test('a fed deep predator spares a fish that touches it; a hungry one eats it', 
   const hungry = touching(1);
   expect(hungry.w.fish).toEqual([]);
   expect([hungry.p.hunger, hungry.p.state]).toEqual([afterMeal(1, hungry.f.traits.size), 'return']);
+  expect(hungry.w.events[hungry.f.sex].deaths.deep).toBe(1);
 });
 
 test('a hungry deep predator on the move spares a touching fish', () => {
@@ -256,6 +258,7 @@ test('a starved fish becomes a body with all its energy and gut', () => {
   const [b] = w.food.bodies;
   expect(b.amount).toBe(1.5);
   expect([b.full, b.size, b.heading]).toEqual([1.5, f.traits.size, f.heading]);
+  expect(w.events[f.sex].deaths).toEqual({ shallow: 0, deep: 0, starved: 1, old: 0 });
 });
 
 test('fish smell bodies in the world', () => {
@@ -287,6 +290,7 @@ test('waste aging can kill, and the fish leaves a body', () => {
   w.step();
   expect(w.fish).toEqual([]);
   expect(w.food.bodies).toHaveLength(1);
+  expect(w.events[f.sex].deaths).toEqual({ shallow: 0, deep: 0, starved: 0, old: 1 });
 });
 
 test('a fish that dies with nothing left leaves no body', () => {

@@ -84,3 +84,16 @@ test('merging points averages numbers and keeps the earlier most common hue', ()
   expect(s.history[s.history.length - 1].M.topHue).toBeCloseTo(bin(22), 12);
   expect(s.history[s.history.length - 1].M.avgSize).toBe(6);
 });
+
+test('sample keeps deaths by cause per sex; merging averages them', () => {
+  const w = new World(1);
+  const s = new Stats();
+  w.events.F.deaths.shallow = 3;
+  w.events.M.deaths.old = 1;
+  s.sample(w);
+  expect(s.history[0].F.deaths).toEqual({ shallow: 3, deep: 0, starved: 0, old: 0 });
+  expect(s.history[0].M.deaths).toEqual({ shallow: 0, deep: 0, starved: 0, old: 1 });
+  for (let i = 1; i < CONFIG.STATS_MAX; i++) { w.tick = i; s.sample(w); }
+  expect(s.history[0].F.deaths.shallow).toBe(1.5);
+  expect(s.history[0].M.deaths.old).toBe(0.5);
+});
