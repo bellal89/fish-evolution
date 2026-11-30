@@ -50,7 +50,7 @@ function row(points: StatPoint[]): Row {
   return {
     tick: points.at(-1)!.tick,
     pop: mean(points.map(p => p.M.count + p.F.count)),
-    // Weighted by deaths, not by living fish: it is the mean age of the dead.
+    // Mean age of the dead per sample and sex; samples without deaths do not count.
     lifespan: mean(points.flatMap(p => [p.M, p.F].filter(s => s.avgLifespan > 0).map(s => s.avgLifespan))),
     escape: mean(points.map(p => both(p, s => s.escapeRate))),
     food: mean(points.map(p => both(p, s => s.foodPerFish))),
