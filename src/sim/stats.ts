@@ -72,7 +72,7 @@ function sexStats(fish: Fish[], e: SexEvents): SexStats {
     escapeRate: e.attacks > 0 ? e.escapes / e.attacks : 0,
     foodPerFish: n > 0 ? e.foodEaten / n : 0,
     matingsPerFish: n > 0 ? e.matings / n : 0,
-    deaths: { ...e.deaths },
+    deaths: e.deaths,
   };
 }
 
