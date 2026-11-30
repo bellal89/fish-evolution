@@ -31,7 +31,13 @@ export function mountControls(
     <button data-act="import" title="Load a world from a file">Import</button>
     <input type="file" accept=".gz" hidden>
     <span id="info"></span>
-    <div id="extinct" hidden><div>Population extinct</div><button id="restart">Start over</button></div>
+    <div id="extinct" hidden>
+      <div>Population extinct</div>
+      <div class="actions">
+        <button data-act="export" title="Download this world as a file">Export</button>
+        <button id="restart">Start over</button>
+      </div>
+    </div>
   `;
   const info = root.querySelector<HTMLElement>('#info')!;
   const overlay = root.querySelector<HTMLElement>('#extinct')!;
@@ -76,7 +82,8 @@ export function mountControls(
     for (const b of mainButtons) b.hidden = arenaOpen;
     onArena(arenaOpen);
   };
-  root.querySelector<HTMLButtonElement>('[data-act="export"]')!.onclick = () => send({ type: 'export' });
+  // The extinct overlay covers the bar, so it has its own Export button.
+  root.querySelectorAll<HTMLButtonElement>('[data-act="export"]').forEach(b => (b.onclick = () => send({ type: 'export' })));
   const file = root.querySelector<HTMLInputElement>('input[type="file"]')!;
   importBtn.onclick = () => {
     if (confirm('Replace the current world with the world from this file? The current world will be lost.')) file.click();
