@@ -23,8 +23,13 @@ import { SpatialGrid } from './spatial';
 import { MAX_FISH_SIZE, randomTraits, type Sex } from './traits';
 import { Network } from '../neat/network';
 
+/** What killed a fish: a predator of either kind, hunger, or age (waste ages a fish faster). */
+export type DeathCause = PredatorKind | 'starved' | 'old';
+export const DEATH_CAUSES: readonly DeathCause[] = ['shallow', 'deep', 'starved', 'old'];
+
 export interface SexEvents {
   lifespansOfDead: number[];
+  deaths: Record<DeathCause, number>;
   matings: number;
   escapes: number;
   attacks: number;
@@ -38,7 +43,10 @@ export type GodAction =
 
 export type WorldEvents = Record<Sex, SexEvents>;
 
-const newSexEvents = (): SexEvents => ({ lifespansOfDead: [], matings: 0, escapes: 0, attacks: 0, foodEaten: 0 });
+const newSexEvents = (): SexEvents => ({
+  lifespansOfDead: [], deaths: { shallow: 0, deep: 0, starved: 0, old: 0 },
+  matings: 0, escapes: 0, attacks: 0, foodEaten: 0,
+});
 
 export function newEvents(): WorldEvents {
   return { M: newSexEvents(), F: newSexEvents() };
@@ -378,7 +386,7 @@ export class World {
         p.gut += meal.energy + meal.gut;
         p.hunger = afterMeal(p.hunger, meal.traits.size);
         this.alarms.push({ x: meal.x, y: meal.y, tick: this.tick });
-        this.recordDeath(meal);
+        this.recordDeath(meal, p.kind);
         // Every attack ends as a kill of its target or an escape.
         if (p.state === 'strike' && meal.id !== p.targetId) this.countFor(p.targetId, 'escapes');
         setState(p, p.kind === 'shallow' ? 'patrol' : 'return');
@@ -428,13 +436,14 @@ export class World {
       // A fish can excrete its gut on the tick its energy runs out; then there is nothing to leave.
       const left = f.energy + f.gut;
       if (left > 0) this.food.addBody(f.x, f.y, left, f.traits.size, f.heading);
-      this.recordDeath(f);
+      this.recordDeath(f, f.energy <= 0 ? 'starved' : 'old');
     }
     this.fish = alive;
   }
 
-  private recordDeath(f: Fish): void {
+  private recordDeath(f: Fish, cause: DeathCause): void {
     this.events[f.sex].lifespansOfDead.push(f.age);
+    this.events[f.sex].deaths[cause]++;
     this.lineage.died(f.id);
   }
 }

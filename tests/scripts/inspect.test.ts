@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { loadSave, summarize } from '../../scripts/saveTools';
 import { packSave } from '../../src/saveFile';
+import { Stats } from '../../src/sim/stats';
 import { CONFIG } from '../../src/sim/config';
 import { World } from '../../src/sim/world';
 import { simTime } from '../../src/ui/controls';
@@ -39,4 +40,16 @@ test('summarize an extinct world has no trait ranges', () => {
   const out = summarize(w);
   expect(out).toContain('fish 0');
   expect(out).not.toMatch(/Infinity|NaN/);
+});
+
+test('summarize shares recent deaths by cause, given the charts', () => {
+  const w = new World(1);
+  const stats = new Stats();
+  w.events.M.deaths.deep = 1;
+  w.events.F.deaths.starved = 3;
+  stats.sample(w);
+  const out = summarize(w, stats.history);
+  expect(out).toMatch(/deep\s+25%/);
+  expect(out).toMatch(/starved\s+75%/);
+  expect(summarize(w)).not.toContain('Deaths by cause');
 });
