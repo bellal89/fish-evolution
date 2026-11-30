@@ -55,7 +55,7 @@ Under each side you see the fish alive, the food they ate, the time since the st
 
 ## Export and Import
 
-**Export** downloads the main world as `fish-evolution-<time>.json.gz`: the world, its charts and the leader history. **Import** replaces the current world with the world from such a file, after a confirmation. A file from another version of the app does not open, and the current world does not change.
+**Export** downloads the main world as `fish-evolution-<time>.json.gz`: the world, its charts and the leader history. The "Population extinct" screen has its own Export button, so you can also save a world that died out. **Import** replaces the current world with the world from such a file, after a confirmation. A file from another version of the app does not open, and the current world does not change.
 
 Print a summary of an exported world (population, genes, most common hues, top lineages, leader history):
 
