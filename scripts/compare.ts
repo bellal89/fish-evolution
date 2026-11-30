@@ -7,8 +7,8 @@ import { availableParallelism } from 'node:os';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../src/sim/config';
-import { Stats, type StatPoint } from '../src/sim/stats';
-import { DEATH_CAUSES, World, type DeathCause } from '../src/sim/world';
+import type { StatPoint } from '../src/sim/stats';
+import type { DeathCause } from '../src/sim/world';
 
 /** One row of a run: means over a window of sim time. */
 interface Row {
@@ -38,6 +38,12 @@ function merge(target: Record<string, unknown>, src: Overrides): void {
   }
 }
 
+const argv = process.argv.slice(2);
+// A child applies its overrides before the sim modules load: some copy CONFIG values into constants.
+if (argv[0] === '--child') merge(CONFIG as unknown as Record<string, unknown>, JSON.parse(argv[1]) as Overrides);
+const { Stats } = await import('../src/sim/stats');
+const { DEATH_CAUSES, World } = await import('../src/sim/world');
+
 const both = (p: StatPoint, get: (s: StatPoint['M']) => number): number => {
   const n = p.M.count + p.F.count;
   return n > 0 ? (get(p.M) * p.M.count + get(p.F) * p.F.count) / n : 0;
@@ -61,8 +67,7 @@ function row(points: StatPoint[]): Row {
 }
 
 /** Runs one world and prints a Line per window, then the end. */
-function child(overrides: Overrides, seed: number, ticks: number, windowTicks: number): void {
-  merge(CONFIG as unknown as Record<string, unknown>, overrides);
+function child(seed: number, ticks: number, windowTicks: number): void {
   const w = new World(seed);
   const stats = new Stats();
   let points: StatPoint[] = [];
@@ -150,7 +155,7 @@ function table(variant: string, runs: Run[]): string {
 
 async function main(argv: string[]): Promise<void> {
   if (argv[0] === '--child') {
-    child(JSON.parse(argv[1]) as Overrides, Number(argv[2]), Number(argv[3]), Number(argv[4]));
+    child(Number(argv[2]), Number(argv[3]), Number(argv[4]));
     return;
   }
   const { variants, seeds, ticks, windowTicks, jobs } = parseArgs(argv);
@@ -170,4 +175,4 @@ async function main(argv: string[]): Promise<void> {
   for (const [variant] of variants) console.log(`\n${table(variant, runs.filter(r => r.variant === variant))}`);
 }
 
-await main(process.argv.slice(2));
+await main(argv);
