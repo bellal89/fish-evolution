@@ -25,6 +25,12 @@ Headless run, without the UI (seed defaults to 1, ticks to 500 000; prints stats
 npx tsx scripts/headless.ts [seed] [ticks]
 ```
 
+Compare CONFIG variants over several seeds, in parallel (one process per run, up to the number of CPUs). Each variant is a name and JSON overrides of `CONFIG`; nested objects merge. It prints, per variant, the means over the seeds every 30 sim minutes: fish alive, population, age of the dead, escapes, food per fish, brain size and the share of deaths by cause:
+
+```sh
+npx tsx scripts/compare.ts --variant base --variant noBands='{"BANDS_APPEAL":0}' --seeds 1-4 --hours 3
+```
+
 ## What the panels show
 
 - **Population**: all fish, males and females.
