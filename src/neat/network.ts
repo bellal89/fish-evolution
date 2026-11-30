@@ -1,4 +1,4 @@
-import type { Genome } from './genome';
+import { genomeSize, type Genome } from './genome';
 
 /**
  * Feed-forward network for a genome. The constructor computes the evaluation
@@ -16,8 +16,11 @@ export class Network {
   private readonly connWeight: Float64Array;
   /** Value slot of each output node. */
   private readonly outSlot: Int32Array;
+  /** Hidden nodes and enabled connections of the genome; a genome does not change after birth. */
+  readonly size: { hidden: number; enabledConns: number };
 
   constructor(g: Genome) {
+    this.size = genomeSize(g);
     this.nIn = g.nodes.filter(n => n.kind === 'input').length;
 
     const incoming = new Map<number, { from: number; weight: number }[]>();
