@@ -112,6 +112,13 @@ function drawWater(ctx: CanvasRenderingContext2D, W: number, H: number, t: Time,
     ctx.fill();
   }
   ctx.restore();
+
+  // The water darkens toward the left wall, as the light does.
+  const shade = ctx.createLinearGradient(0, 0, W, 0);
+  shade.addColorStop(0, `rgba(0,0,0,${CONFIG.LIGHT_SIDE_FADE})`);
+  shade.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, H);
 }
 
 function drawSand(ctx: CanvasRenderingContext2D, W: number, H: number, bottom: Look): void {

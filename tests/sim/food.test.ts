@@ -105,16 +105,18 @@ test('plankton spawns across the whole width', () => {
 test('plankton spawns mostly where the light is strong, not just lit', () => {
   const { food, rng } = makeFood(11, 10_000);
   for (let i = 0; i < 50; i++) food.step(rng);
-  const meanLight = food.plankton.reduce((s, p) => s + lightAt(p.y), 0) / food.plankton.length;
+  const meanLight = food.plankton.reduce((s, p) => s + lightAt(p.x, p.y), 0) / food.plankton.length;
   expect(meanLight).toBeGreaterThan(0.58);
   const meanY = food.plankton.reduce((s, p) => s + p.y, 0) / food.plankton.length;
   expect(meanY).toBeLessThan((H - CONFIG.SAND_H) / 2);
+  const right = food.plankton.filter(p => p.x > W / 2).length;
+  expect(right).toBeGreaterThan(1.5 * (food.plankton.length - right));
 });
 
 test('plankton dies off in the dark and dissolves; under the light it lives', () => {
   const { food, rng } = makeFood(8, 0);
   food.algae.length = 0;
-  const lit = { x: 0, y: 0, vx: 0, vy: 0, amount: 1 };
+  const lit = { x: W, y: 0, vx: 0, vy: 0, amount: 1 };
   const dark = Array.from({ length: 50 }, () => ({ x: W, y: H - CONFIG.SAND_H - 1, vx: 0, vy: 0, amount: 1 }));
   food.plankton = [lit, ...dark];
   for (let i = 0; i < 3000; i++) food.step(rng);

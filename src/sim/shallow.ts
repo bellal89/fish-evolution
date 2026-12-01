@@ -76,7 +76,7 @@ export class ShallowHunter implements PredatorController {
   /** In the view cone and within the range its color and the light allow. */
   private spotted(p: Predator, f: Fish, view: PredatorView): boolean {
     const vis = visibility(expressedColor(f.traits, f.sex), view.bg(f.x, f.y));
-    const light = CONFIG.LIGHT_VIS_MIN + (1 - CONFIG.LIGHT_VIS_MIN) * lightAt(f.y);
+    const light = CONFIG.LIGHT_VIS_MIN + (1 - CONFIG.LIGHT_VIS_MIN) * lightAt(f.x, f.y);
     return Math.hypot(f.x - p.x, f.y - p.y) <= CONFIG.PRED_VIEW_RANGE * vis * light && inViewCone(p, f.x, f.y);
   }
 
