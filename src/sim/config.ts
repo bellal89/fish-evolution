@@ -25,11 +25,11 @@ export const CONFIG = {
   } as Record<Zone, Omit<Background, 'noise'>>,
 
   // NEAT
-  /** Chance to perturb the weights of a mutated genome. */
-  P_WEIGHT_PERTURB: 0.8,
-  /** Std dev of the per-connection weight perturbation. */
+  /** Chance that one connection of a child changes its weight; each connection draws on its own. */
+  P_WEIGHT_MUTATE: 0.1,
+  /** Std dev of the weight perturbation. */
   WEIGHT_PERTURB_SD: 0.3,
-  /** Among perturbed connections, chance of a full reset to range(-1, 1). */
+  /** Among changed connections, chance of a full reset to range(-1, 1) instead of a perturbation. */
   P_WEIGHT_RESET: 0.1,
   WEIGHT_MAX: 4,
   P_ADD_CONN: 0.08,

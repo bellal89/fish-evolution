@@ -10,12 +10,11 @@ export function mutateGenome(g: Genome, rng: Rng, t: InnovationTracker, mul = 1)
     nodes: g.nodes.map(n => ({ ...n })),
     conns: g.conns.map(c => ({ ...c })),
   };
-  if (rng.chance(CONFIG.P_WEIGHT_PERTURB)) {
-    for (const c of child.conns) {
-      c.weight = rng.chance(Math.min(1, CONFIG.P_WEIGHT_RESET * mul))
-        ? rng.range(-1, 1)
-        : clamp(c.weight + rng.normal() * CONFIG.WEIGHT_PERTURB_SD * mul);
-    }
+  for (const c of child.conns) {
+    if (!rng.chance(Math.min(1, CONFIG.P_WEIGHT_MUTATE * mul))) continue;
+    c.weight = rng.chance(CONFIG.P_WEIGHT_RESET)
+      ? rng.range(-1, 1)
+      : clamp(c.weight + rng.normal() * CONFIG.WEIGHT_PERTURB_SD * mul);
   }
   if (rng.chance(Math.min(1, CONFIG.P_ADD_CONN * mul))) addConnection(child, rng, t);
   if (rng.chance(Math.min(1, CONFIG.P_ADD_NODE * mul))) addNode(child, rng, t);

@@ -66,14 +66,25 @@ test('weights are perturbed and reset at configured rates', () => {
   const g: Genome = { nodes: io(), conns: [{ innov: 0, from: 0, to: 2, weight: 2, enabled: true }] };
   let changed = 0;
   let reset = 0;
-  const N = 2000;
+  const N = 20_000;
   for (let i = 0; i < N; i++) {
     const w = mutateGenome(g, rng, t).conns[0].weight;
     if (w !== 2) changed++;
     if (Math.abs(w) <= 1) reset++;
   }
-  expect(changed / N).toBeCloseTo(CONFIG.P_WEIGHT_PERTURB, 1);
-  expect(reset / N).toBeCloseTo(CONFIG.P_WEIGHT_PERTURB * CONFIG.P_WEIGHT_RESET, 1);
+  expect(changed / N).toBeCloseTo(CONFIG.P_WEIGHT_MUTATE, 2);
+  expect(reset / N).toBeCloseTo(CONFIG.P_WEIGHT_MUTATE * CONFIG.P_WEIGHT_RESET, 2);
+});
+
+test('each connection of a child changes its weight on its own', () => {
+  const t = new InnovationTracker(20);
+  const rng = new Rng(13);
+  const g = createMinimalGenome(4, 2, rng, t);
+  const changed = (c: Genome) => g.conns.filter((x, i) => x.weight !== c.conns[i].weight).length;
+  const counts = Array.from({ length: 200 }, () => changed(mutateGenome(g, rng, t, 1)));
+  // All or none would mean that the whole genome mutates at once.
+  expect(counts.some(n => n > 0 && n < g.conns.length)).toBe(true);
+  expect(counts.every(n => n < g.conns.length)).toBe(true);
 });
 
 test('toggle re-enables a disabled conn', () => {
