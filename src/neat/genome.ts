@@ -56,7 +56,10 @@ export class InnovationTracker {
   }
 }
 
-export function createMinimalGenome(nIn: number, nOut: number, rng: Rng, tracker: InnovationTracker): Genome {
+/** Connects the first `wiredIn` inputs and the bias to the first `wiredOut` outputs; the rest start unconnected. */
+export function createMinimalGenome(
+  nIn: number, nOut: number, rng: Rng, tracker: InnovationTracker, wiredIn = nIn, wiredOut = nOut,
+): Genome {
   const nodes: NodeGene[] = [];
   for (let i = 0; i < nIn; i++) nodes.push({ id: i, kind: 'input' });
   nodes.push({ id: nIn, kind: 'bias' });
@@ -64,7 +67,8 @@ export function createMinimalGenome(nIn: number, nOut: number, rng: Rng, tracker
 
   const conns: ConnGene[] = [];
   for (let from = 0; from <= nIn; from++) {
-    for (let o = 0; o < nOut; o++) {
+    if (from >= wiredIn && from < nIn) continue;
+    for (let o = 0; o < wiredOut; o++) {
       const to = nIn + 1 + o;
       conns.push({ innov: tracker.connInnov(from, to), from, to, weight: rng.range(-1, 1), enabled: true });
     }
