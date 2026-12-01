@@ -74,7 +74,7 @@ function hueConcentration(fish: Fish[]): number {
     x += Math.cos(2 * Math.PI * f.traits.colorM.hue);
     y += Math.sin(2 * Math.PI * f.traits.colorM.hue);
   }
-  return fish.length ? Math.hypot(x, y) / fish.length : 0;
+  return fish.length ? Math.hypot(x, y) / fish.length : 1;
 }
 
 function layers(fish: Fish[]): Layers {
@@ -100,6 +100,7 @@ function layers(fish: Fish[]): Layers {
 }
 
 function row(points: StatPoint[], ls: Layers[]): Row {
+  if (ls.length === 0) ls = [layers([])];
   const deaths = DEATH_CAUSES.map(c => points.reduce((s, p) => s + p.M.deaths[c] + p.F.deaths[c], 0));
   const all = deaths.reduce((a, b) => a + b, 0);
   return {
@@ -129,7 +130,8 @@ function child(seed: number, ticks: number, windowTicks: number): void {
       stats.sample(w);
       // Pop the point so that the history never fills up and merges points.
       points.push(stats.history.pop()!);
-      ls.push(layers(w.fish));
+      // Samples without adults (only eggs left) would skew the means.
+      if (w.fish.length > 0) ls.push(layers(w.fish));
     }
     if (w.tick % windowTicks === 0 && points.length > 0) {
       print({ row: row(points, ls) });
