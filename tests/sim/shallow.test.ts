@@ -72,31 +72,31 @@ test('a hungry predator stalks below the lateral-line threshold, then strikes in
 
 test('shade shrinks the spotting range', () => {
   const f = conspicuousFish(1, FISH_X, Y);
-  // This fish is seen from about 300 px near the surface, 110 px deep in the shade.
-  const lit = hunter(280, 1);
+  // Mid-tank, this fish is seen from about 260 px near the surface, about 100 px deep in the shade.
+  const lit = hunter(220, 1);
   new ShallowHunter().decide(lit, view([f]), new Rng(1));
   expect(lit.state).toBe('stalk');
   const deepFish = conspicuousFish(1, FISH_X, WATER_H - 100);
-  const shaded = createPredator('shallow', FISH_X - 280, WATER_H - 100, 0);
+  const shaded = createPredator('shallow', FISH_X - 220, WATER_H - 100, 0);
   shaded.hunger = 1;
   new ShallowHunter().decide(shaded, view([deepFish]), new Rng(1));
   expect(shaded.state).toBe('patrol');
 });
 
 test('it loses a stalked fish it can no longer see and does not count an attack', () => {
-  const p = hunter(280, 1);
+  const p = hunter(220, 1);
   const f = conspicuousFish(1, FISH_X, Y);
   const ctl = new ShallowHunter(), r = new Rng(1);
   ctl.decide(p, view([f]), r);
   expect(p.state).toBe('stalk');
   f.y = WATER_H - 100; // The fish dived into the dark.
-  p.y = f.y; // The predator follows it down, still 280 px away.
+  p.y = f.y; // The predator follows it down, still 220 px away.
   ctl.decide(p, view([f]), r);
   expect([p.state, p.targetId]).toEqual(['patrol', null]);
 });
 
 test('a stalk gives up after STALK_TICKS', () => {
-  const p = hunter(280, 1);
+  const p = hunter(220, 1);
   const ctl = new ShallowHunter(), r = new Rng(1);
   const v = view([conspicuousFish(1, FISH_X, Y)]);
   ctl.decide(p, v, r);

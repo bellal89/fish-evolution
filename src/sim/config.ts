@@ -104,6 +104,8 @@ export const CONFIG = {
   PLANKTON_TRIES: 110,
   /** Fraction of the light lost from the surface to the sand. */
   LIGHT_DEPTH_FADE: 0.7,
+  /** Fraction of the light lost from the right wall (the bubbles) to the left wall. */
+  LIGHT_SIDE_FADE: 0.4,
   PLANKTON_AMOUNT: 2,
   /** Spawn chance is the light raised to this power, so plankton crowds the surface. */
   PLANKTON_LIGHT_POWER: 3,

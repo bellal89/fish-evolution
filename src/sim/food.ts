@@ -99,7 +99,7 @@ export class FoodSystem {
     for (let i = 0; i < CONFIG.PLANKTON_TRIES; i++) {
       if (this.plankton.length >= CONFIG.PLANKTON_MAX || this.fertilizer < CONFIG.PLANKTON_AMOUNT) return;
       const x = rng.range(0, this.w), y = rng.range(0, this.floorY);
-      if (!rng.chance(lightAt(y) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
+      if (!rng.chance(lightAt(x, y) ** CONFIG.PLANKTON_LIGHT_POWER)) continue;
       this.plankton.push({ x, y, vx: 0, vy: 0, amount: this.takeFertilizer(CONFIG.PLANKTON_AMOUNT) });
     }
   }
@@ -107,7 +107,7 @@ export class FoodSystem {
   /** Plankton dies off where the light is weak and dissolves into the water. */
   private dieInDark(rng: Rng): void {
     this.plankton = this.plankton.filter(p => {
-      if (!rng.chance(CONFIG.PLANKTON_DARK_DEATH * (1 - lightAt(p.y)))) return true;
+      if (!rng.chance(CONFIG.PLANKTON_DARK_DEATH * (1 - lightAt(p.x, p.y)))) return true;
       this.fertilizer += p.amount;
       return false;
     });
