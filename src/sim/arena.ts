@@ -1,7 +1,7 @@
-import { InnovationTracker, createMinimalGenome, type Genome } from '../neat/genome';
+import { InnovationTracker, type Genome } from '../neat/genome';
 import { CONFIG } from './config';
 import { Rng } from './rng';
-import { INPUT_COUNT, OUTPUT_COUNT } from './senses';
+import { INPUT_COUNT, OUTPUT_COUNT, firstGenome } from './senses';
 import { SCALAR_KEYS, randomTraits, type Traits } from './traits';
 
 /** A brain and the genes of its owner. */
@@ -27,6 +27,6 @@ export function arenaTraits(owner: Traits): Traits {
 export function randomBrain(seed: number, side: 0 | 1): Brain {
   const rng = new Rng((seed + 0x9e3779b9 * (side + 1)) >>> 0);
   const traits = randomTraits(rng);
-  const genome = createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT));
+  const genome = firstGenome(rng, new InnovationTracker(INPUT_COUNT + 1 + OUTPUT_COUNT));
   return { genome, traits };
 }

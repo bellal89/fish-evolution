@@ -48,7 +48,7 @@ export function layoutBrain(g: Genome): Map<number, Pos> {
 const MARGIN_L = 78;
 const MARGIN_R = 44;
 const PAD_Y = 8;
-const OUT_LABELS = ['turn', 'thrust', 'mate'];
+const OUT_LABELS = ['turn', 'thrust', 'mate', 'memory 1', 'memory 2'];
 
 /** Draws into the whole canvas. Edges colored by weight sign; nodes filled by activation (-1..1). */
 export function drawBrain(ctx: CanvasRenderingContext2D, g: Genome, activations?: Map<number, number>): void {

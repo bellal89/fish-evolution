@@ -1,4 +1,4 @@
-import { InnovationTracker, createMinimalGenome } from '../neat/genome';
+import { InnovationTracker } from '../neat/genome';
 import type { Brain } from './arena';
 import { CONFIG } from './config';
 import {
@@ -18,7 +18,7 @@ import {
 import { canMate, mate, type Egg } from './reproduction';
 import { ShallowHunter } from './shallow';
 import { Rng } from './rng';
-import { INPUT_COUNT, OUTPUT_COUNT, sense, type SenseContext } from './senses';
+import { INPUT_COUNT, IN_MEMORY, OUTPUT_COUNT, OUT_MEMORY, firstGenome, sense, type SenseContext } from './senses';
 import { SpatialGrid } from './spatial';
 import { MAX_FISH_SIZE, randomTraits, type Sex } from './traits';
 import { Network } from '../neat/network';
@@ -135,7 +135,7 @@ export class World {
       for (let i = 0; i < count; i++) {
         // Arena fish take no random draws for their genes, so the layout does not depend on the brain.
         const traits = arena ? arena.traits : randomTraits(this.rng);
-        const genome = arena ? arena.genome : createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, this.rng, this.tracker);
+        const genome = arena ? arena.genome : firstGenome(this.rng, this.tracker);
         const x = this.rng.range(traits.size, w - traits.size);
         const y = this.rng.range(traits.size, waterH - traits.size);
         const f = createFish(this.newId(), x, y, i % 2 === 0 ? 'M' : 'F', traits, genome, CONFIG.INITIAL_FISH_ENERGY, null);
@@ -316,6 +316,7 @@ export class World {
       advanceAge(f);
       updateReady(f);
       if ((this.tick + f.id) % CONFIG.SENSE_EVERY === 0) sense(f, this.senseCtx, f.lastInputs);
+      f.lastInputs.set(f.lastOutputs.subarray(OUT_MEMORY), IN_MEMORY);
       f.lastOutputs = f.brain.activate(f.lastInputs);
       applyOutputs(f, f.lastOutputs, TANK_W, TANK_H);
       this.eat(f);

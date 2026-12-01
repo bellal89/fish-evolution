@@ -1,9 +1,11 @@
+import { createMinimalGenome, type Genome, type InnovationTracker } from '../neat/genome';
 import { CONFIG } from './config';
 import type { Background } from './habitat';
 import { clamp, wrapAngle } from './geom';
 import type { SpatialGrid } from './spatial';
 import type { Fish } from './fish';
 import type { Predator } from './predator';
+import type { Rng } from './rng';
 import { MAX_FISH_SIZE, attraction, expressedColor, visibility } from './traits';
 
 export type SensingFish = Pick<Fish, 'x' | 'y' | 'heading' | 'speed' | 'energy' | 'age' | 'wasteAge' | 'sex' | 'traits' | 'ready'>;
@@ -35,6 +37,11 @@ const IN_WALL = IN_ALARM + 1;
 const IN_ENERGY = IN_WALL + 1;
 const IN_AGE = IN_ENERGY + 1;
 const IN_READY = IN_AGE + 1;
+/** Memory slots: the last memory outputs, fed back as inputs. */
+export const MEMORY_COUNT = 2;
+export const IN_MEMORY = IN_READY + 1;
+/** Outputs: turn, thrust, mate, then the memory slots. */
+export const OUT_MEMORY = 3;
 
 export const INPUT_LABELS: string[] = [
   ...Array.from({ length: RAYS }, (_, i) => [`r${i} food`, `r${i} fish`, `r${i} predator`]).flat(),
@@ -50,10 +57,16 @@ export const INPUT_LABELS: string[] = [
   'energy',
   'age',
   'ready',
+  ...Array.from({ length: MEMORY_COUNT }, (_, i) => `memory ${i + 1}`),
 ];
 
 export const INPUT_COUNT = INPUT_LABELS.length;
-export const OUTPUT_COUNT = 3;
+export const OUTPUT_COUNT = OUT_MEMORY + MEMORY_COUNT;
+
+/** A first brain: the senses wired to the moves, the memory not yet used. */
+export function firstGenome(rng: Rng, tracker: InnovationTracker): Genome {
+  return createMinimalGenome(INPUT_COUNT, OUTPUT_COUNT, rng, tracker, IN_MEMORY, OUT_MEMORY);
+}
 
 // Nearest hit distance per ray and channel; reused to avoid per-call allocation.
 const nearest = new Float64Array(RAYS * 3);

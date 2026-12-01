@@ -20,6 +20,11 @@ test('minimal genome is fully connected', () => {
   }
 });
 
+test('a minimal genome can leave the last inputs and outputs unconnected', () => {
+  const g = createMinimalGenome(3, 2, new Rng(1), new InnovationTracker(10), 2, 1);
+  expect(g.conns.map(c => `${c.from}-${c.to}`)).toEqual(['0-4', '1-4', '3-4']);
+});
+
 test('same connection gets same innovation', () => {
   const t = new InnovationTracker(10);
   expect(t.connInnov(1, 5)).toBe(t.connInnov(1, 5));

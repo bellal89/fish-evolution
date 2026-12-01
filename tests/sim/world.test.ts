@@ -3,7 +3,7 @@ import { CONFIG } from '../../src/sim/config';
 import { maxEnergy } from '../../src/sim/fish';
 import { afterMeal, type PredatorKind } from '../../src/sim/hunt';
 import { edible, type Predator } from '../../src/sim/predator';
-import { INPUT_LABELS } from '../../src/sim/senses';
+import { INPUT_LABELS, IN_MEMORY, MEMORY_COUNT, OUT_MEMORY } from '../../src/sim/senses';
 import { MAX_PREDATORS_PER_KIND, DEFAULT_CONDITIONS } from '../../src/sim/conditions';
 import { World } from '../../src/sim/world';
 
@@ -513,7 +513,16 @@ test('a fish senses once per SENSE_EVERY ticks', () => {
   for (let i = 0; i < CONFIG.SENSE_EVERY * 3; i++) {
     f.lastInputs.fill(5);
     w.step();
-    if (!f.lastInputs.every(v => v === 5)) sensed++;
+    if (!f.lastInputs.subarray(0, IN_MEMORY).every(v => v === 5)) sensed++;
   }
   expect(sensed).toBe(3);
+});
+
+test('a fish gets its last memory outputs as inputs', () => {
+  const w = new World(1);
+  w.step();
+  const f = w.fish[0];
+  f.lastOutputs.set([0.25, -0.5], OUT_MEMORY);
+  w.step();
+  expect(Array.from(f.lastInputs.subarray(IN_MEMORY, IN_MEMORY + MEMORY_COUNT))).toEqual([0.25, -0.5]);
 });
