@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../src/sim/config';
 import type { StatPoint } from '../src/sim/stats';
+import type { Fish } from '../src/sim/fish';
 import type { DeathCause } from '../src/sim/world';
 
 /** One row of a run: means over a window of sim time. */
@@ -21,6 +22,22 @@ interface Row {
   conns: number;
   /** Share of the window's deaths by cause. */
   deaths: Record<DeathCause, number>;
+  layers: Layers;
+}
+
+/** Where the fish swim, and how they split by swim height and by the hue of their male coat genes. */
+interface Layers {
+  /** Share of fish in the left third of the tank. */
+  left: number;
+  /** Shares of fish in the top and the bottom third of the water. */
+  up: number;
+  down: number;
+  /** Bimodality coefficient of swim height: above 0.555 hints at two groups. */
+  yBimod: number;
+  /** 0 when all hues are the same, 1 when they spread evenly around the wheel. */
+  hueSpread: number;
+  /** How much the top and the bottom third differ in hue, 0..1: near 0 for random or shared hues, near 1 for two tight groups of different hues. */
+  hueSplit: number;
 }
 
 /** What a child prints, one JSON object per line. */
@@ -50,7 +67,40 @@ const both = (p: StatPoint, get: (s: StatPoint['M']) => number): number => {
 };
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
-function row(points: StatPoint[]): Row {
+/** Resultant length of the hues on the color wheel: 1 when all are the same, near 0 when they spread evenly. */
+function hueConcentration(fish: Fish[]): number {
+  let x = 0, y = 0;
+  for (const f of fish) {
+    x += Math.cos(2 * Math.PI * f.traits.colorM.hue);
+    y += Math.sin(2 * Math.PI * f.traits.colorM.hue);
+  }
+  return fish.length ? Math.hypot(x, y) / fish.length : 1;
+}
+
+function layers(fish: Fish[]): Layers {
+  const waterH = CONFIG.TANK_H - CONFIG.SAND_H;
+  const ys = fish.map(f => f.y / waterH);
+  const n = ys.length;
+  const m = mean(ys);
+  const moment = (k: number) => mean(ys.map(y => (y - m) ** k));
+  const m2 = moment(2);
+  const skew = moment(3) / m2 ** 1.5, kurt = moment(4) / m2 ** 2 - 3;
+  const top = fish.filter(f => f.y < waterH / 3), bottom = fish.filter(f => f.y > (2 * waterH) / 3);
+  return {
+    left: n ? fish.filter(f => f.x < CONFIG.TANK_W / 3).length / n : 0,
+    up: n ? top.length / n : 0,
+    down: n ? bottom.length / n : 0,
+    yBimod: n > 3 && m2 > 0 ? (skew ** 2 + 1) / (kurt + (3 * (n - 1) ** 2) / ((n - 2) * (n - 3))) : 0,
+    hueSpread: 1 - hueConcentration(fish),
+    // Within-group concentration above the pooled one: the circular analog of the between-group variance.
+    hueSplit: top.length && bottom.length
+      ? (top.length * hueConcentration(top) + bottom.length * hueConcentration(bottom)) / (top.length + bottom.length) - hueConcentration([...top, ...bottom])
+      : 0,
+  };
+}
+
+function row(points: StatPoint[], ls: Layers[]): Row {
+  if (ls.length === 0) ls = [layers([])];
   const deaths = DEATH_CAUSES.map(c => points.reduce((s, p) => s + p.M.deaths[c] + p.F.deaths[c], 0));
   const all = deaths.reduce((a, b) => a + b, 0);
   return {
@@ -63,6 +113,7 @@ function row(points: StatPoint[]): Row {
     hidden: mean(points.map(p => both(p, s => s.avgHidden))),
     conns: mean(points.map(p => both(p, s => s.avgConns))),
     deaths: Object.fromEntries(DEATH_CAUSES.map((c, i) => [c, all > 0 ? deaths[i] / all : 0])) as Record<DeathCause, number>,
+    layers: Object.fromEntries(Object.keys(ls[0]).map(k => [k, mean(ls.map(l => l[k as keyof Layers]))])) as unknown as Layers,
   };
 }
 
@@ -71,6 +122,7 @@ function child(seed: number, ticks: number, windowTicks: number): void {
   const w = new World(seed);
   const stats = new Stats();
   let points: StatPoint[] = [];
+  let ls: Layers[] = [];
   const print = (l: Line) => console.log(JSON.stringify(l));
   while (w.tick < ticks && !w.extinct) {
     w.step();
@@ -78,13 +130,16 @@ function child(seed: number, ticks: number, windowTicks: number): void {
       stats.sample(w);
       // Pop the point so that the history never fills up and merges points.
       points.push(stats.history.pop()!);
+      // Samples without adults (only eggs left) would skew the means.
+      if (w.fish.length > 0) ls.push(layers(w.fish));
     }
     if (w.tick % windowTicks === 0 && points.length > 0) {
-      print({ row: row(points) });
+      print({ row: row(points, ls) });
       points = [];
+      ls = [];
     }
   }
-  if (points.length > 0) print({ row: row(points) });
+  if (points.length > 0) print({ row: row(points, ls) });
   print({ end: { tick: w.tick, extinct: w.extinct } });
 }
 
@@ -137,7 +192,7 @@ const hm = (ticks: number): string => {
 };
 
 function table(variant: string, runs: Run[]): string {
-  const cols = ['time', 'alive', 'pop', 'lifespan', 'escape', 'food', 'hidden', 'conns', ...DEATH_CAUSES];
+  const cols = ['time', 'alive', 'pop', 'lifespan', 'escape', 'food', 'hidden', 'conns', ...DEATH_CAUSES, 'left', 'up', 'down', 'yBimod', 'hueSprd', 'hueSplit'];
   const lines = [`${variant}: ${runs.filter(r => r.end?.extinct).length}/${runs.length} extinct`, cols.map(c => c.padStart(9)).join('')];
   const n = Math.max(...runs.map(r => r.rows.length));
   for (let i = 0; i < n; i++) {
@@ -148,6 +203,8 @@ function table(variant: string, runs: Run[]): string {
       hm(Math.max(...rows.map(r => r.tick))), `${rows.length}/${runs.length}`, m(r => r.pop).toFixed(0),
       `${(m(r => r.lifespan) / CONFIG.TICKS_PER_SEC).toFixed(0)}s`, pct(m(r => r.escape)), m(r => r.food).toFixed(2),
       m(r => r.hidden).toFixed(2), m(r => r.conns).toFixed(1), ...DEATH_CAUSES.map(c => pct(m(r => r.deaths[c]))),
+      pct(m(r => r.layers.left)), pct(m(r => r.layers.up)), pct(m(r => r.layers.down)), m(r => r.layers.yBimod).toFixed(2),
+      m(r => r.layers.hueSpread).toFixed(2), m(r => r.layers.hueSplit).toFixed(2),
     ].map(v => v.padStart(9)).join(''));
   }
   return lines.join('\n');
