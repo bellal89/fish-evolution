@@ -503,3 +503,15 @@ test('predator size ×2 grows every predator and its mouth, new ones too; the sa
   delete (old.conditions as Partial<typeof old.conditions>)!.predatorSizeMul;
   expect(new World(old).conditions.predatorSizeMul).toBe(1);
 });
+
+test('a fish senses once per SENSE_EVERY ticks', () => {
+  const w = new World(1);
+  const f = w.fish[0];
+  let sensed = 0;
+  for (let i = 0; i < CONFIG.SENSE_EVERY * 3; i++) {
+    f.lastInputs.fill(5);
+    w.step();
+    if (!f.lastInputs.every(v => v === 5)) sensed++;
+  }
+  expect(sensed).toBe(3);
+});
