@@ -315,7 +315,7 @@ export class World {
     for (const f of this.fish) {
       advanceAge(f);
       updateReady(f);
-      sense(f, this.senseCtx, f.lastInputs);
+      if ((this.tick + f.id) % CONFIG.SENSE_EVERY === 0) sense(f, this.senseCtx, f.lastInputs);
       f.lastOutputs = f.brain.activate(f.lastInputs);
       applyOutputs(f, f.lastOutputs, TANK_W, TANK_H);
       this.eat(f);
