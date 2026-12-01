@@ -8,6 +8,8 @@ import { MAX_PREDATORS_PER_KIND, DEFAULT_CONDITIONS } from '../../src/sim/condit
 import { World } from '../../src/sim/world';
 
 const drift = (w: World, t0: number) => Math.abs(w.totalNutrients() - t0) / t0;
+// Every fish senses at least once.
+const stepAllSense = (w: World) => { for (let i = 0; i < CONFIG.SENSE_EVERY; i++) w.step(); };
 
 // Per-tick check over a long run: some transfers (a predator eating an egg) are rare.
 test('long run stays finite and conserves nutrients every tick', () => {
@@ -85,7 +87,7 @@ test('a hungry predator strikes and eats a touching fish, stops the strike and a
   expect(w.events.M.deaths).toEqual({ shallow: 1, deep: 0, starved: 0, old: 0 });
   expect(p.hunger).toBe(afterMeal(1, f.traits.size));
   expect([p.state, p.targetId]).toEqual(['patrol', null]);
-  w.step();
+  stepAllSense(w);
   expect(g.lastInputs[INPUT_LABELS.indexOf('alarm')]).toBeGreaterThan(0); // the kill raised an alarm
 });
 
@@ -267,7 +269,7 @@ test('fish smell bodies in the world', () => {
   f.y = 400;
   f.heading = 0;
   w.food.addBody(500, 350, 20, 10, 0);
-  w.step();
+  stepAllSense(w);
   expect(f.lastInputs[INPUT_LABELS.indexOf('waste smell')]).toBeGreaterThan(0);
 });
 
