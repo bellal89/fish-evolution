@@ -86,7 +86,6 @@ function layers(fish: Fish[]): Layers {
   const m2 = moment(2);
   const skew = moment(3) / m2 ** 1.5, kurt = moment(4) / m2 ** 2 - 3;
   const top = fish.filter(f => f.y < waterH / 3), bottom = fish.filter(f => f.y > (2 * waterH) / 3);
-  const nTB = top.length + bottom.length;
   return {
     left: n ? fish.filter(f => f.x < CONFIG.TANK_W / 3).length / n : 0,
     up: n ? top.length / n : 0,
@@ -95,7 +94,7 @@ function layers(fish: Fish[]): Layers {
     hueSpread: 1 - hueConcentration(fish),
     // Within-group concentration above the pooled one: the circular analog of the between-group variance.
     hueSplit: top.length && bottom.length
-      ? (top.length * hueConcentration(top) + bottom.length * hueConcentration(bottom)) / nTB - hueConcentration([...top, ...bottom])
+      ? (top.length * hueConcentration(top) + bottom.length * hueConcentration(bottom)) / (top.length + bottom.length) - hueConcentration([...top, ...bottom])
       : 0,
   };
 }
