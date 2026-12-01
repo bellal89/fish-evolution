@@ -70,6 +70,8 @@ export const CONFIG = {
   SIZE_APPEAL: 0.4,
   /** Every chooser finds a banded coat this much more attractive, added to the match before capping at 1. */
   BANDS_APPEAL: 0.4,
+  /** Share of the color match that compares the other's coat with the chooser's own genes for that sex, not with its preference genes. */
+  ASSORT: 0,
   /** A female finds a male with the shortest fins this fraction less attractive than one with the longest. */
   FIN_APPEAL: 0.4,
   /** Visibility floor: even perfect camouflage is not invisible. */

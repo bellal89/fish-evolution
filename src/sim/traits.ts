@@ -139,9 +139,12 @@ export function hueDist(a: number, b: number): number {
 /** How much the chooser likes the other fish, 0..1: its color, and for a male also its size and fins. */
 export function attraction(chooser: Traits, other: Traits, otherSex: Sex): number {
   const c = expressedColor(other, otherSex);
+  // The chooser's own genes for the other's sex: the coat its kin of that sex wear.
+  const own = expressedColor(chooser, otherSex);
+  const a = CONFIG.ASSORT;
   const match = Math.min(1,
-    0.6 * (1 - 2 * hueDist(c.hue, chooser.prefHue)) +
-    0.4 * (c.pattern === chooser.prefPattern ? 1 : 0) +
+    0.6 * (1 - 2 * ((1 - a) * hueDist(c.hue, chooser.prefHue) + a * hueDist(c.hue, own.hue))) +
+    0.4 * ((1 - a) * (c.pattern === chooser.prefPattern ? 1 : 0) + a * (c.pattern === own.pattern ? 1 : 0)) +
     (c.pattern === 'bands' ? CONFIG.BANDS_APPEAL : 0));
   const [lo, hi] = CONFIG.TRAIT_RANGES.size;
   const male = otherSex === 'M'

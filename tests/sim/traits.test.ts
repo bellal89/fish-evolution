@@ -87,6 +87,19 @@ test('attraction weighs hue, pattern and brightness', () => {
   expect(attraction(t, female({ ...c, brightness: 0 }), 'F')).toBeCloseTo(0.5);
 });
 
+test('with full ASSORT a chooser likes the coat of its own genes, not its preference', () => {
+  const c: ColorGenes = { hue: 0.3, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0 };
+  const t = { ...female(c), prefHue: 0.8, prefPattern: 'spots' as const };
+  const config = CONFIG as { ASSORT: number };
+  config.ASSORT = 1;
+  try {
+    expect(attraction(t, female(c), 'F')).toBeCloseTo(1);
+  } finally {
+    config.ASSORT = 0;
+  }
+  expect(attraction(t, female(c), 'F')).toBeCloseTo(0);
+});
+
 test("a male is less attractive the smaller he is; a female's size does not count", () => {
   const t = { ...randomTraits(new Rng(2)), prefHue: 0.3, prefPattern: 'stripes' as const };
   const c: ColorGenes = { hue: 0.3, brightness: 1, pattern: 'stripes', patternCount: 3, hue2: 0 };
