@@ -128,6 +128,8 @@ export const CONFIG = {
   BODY_DISSOLVE_TICKS: 3000,
 
   // Senses
+  /** A fish senses once per this many ticks, spread by id; between those ticks its brain gets the last inputs. */
+  SENSE_EVERY: 1,
   /** Vision rays per fish, spread evenly across the view angle. */
   RAY_COUNT: 5,
   /** Radius of the lateral line. */
