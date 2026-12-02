@@ -84,7 +84,7 @@ export function addNode(g: Genome, rng: Rng, t: InnovationTracker): void {
   );
 }
 
-/** Removes one random hidden node and all its connections, enabled or not, in place. Does nothing without hidden nodes. */
+/** Deletes one random hidden node with all its connections, enabled or not. */
 export function deleteNode(g: Genome, rng: Rng): void {
   const hidden = g.nodes.filter(n => n.kind === 'hidden');
   if (hidden.length === 0) return;
