@@ -34,6 +34,8 @@ export const CONFIG = {
   WEIGHT_MAX: 4,
   P_ADD_CONN: 0.08,
   P_ADD_NODE: 0.03,
+  /** Chance to delete a random hidden node with its connections: as often as one is added, so only selection grows a brain. */
+  P_DEL_NODE: 0.03,
   P_TOGGLE: 0.02,
   /** Crossover: a gene disabled in either parent stays disabled with this chance. */
   P_INHERIT_DISABLED: 0.75,
