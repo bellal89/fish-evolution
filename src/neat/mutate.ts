@@ -18,6 +18,7 @@ export function mutateGenome(g: Genome, rng: Rng, t: InnovationTracker, mul = 1)
   }
   if (rng.chance(Math.min(1, CONFIG.P_ADD_CONN * mul))) addConnection(child, rng, t);
   if (rng.chance(Math.min(1, CONFIG.P_ADD_NODE * mul))) addNode(child, rng, t);
+  if (rng.chance(Math.min(1, CONFIG.P_DEL_NODE * mul))) deleteNode(child, rng);
   if (rng.chance(Math.min(1, CONFIG.P_TOGGLE * mul))) {
     const c = rng.pick(child.conns);
     c.enabled = !c.enabled;
@@ -81,4 +82,13 @@ export function addNode(g: Genome, rng: Rng, t: InnovationTracker): void {
     { innov: t.connInnov(c.from, id), from: c.from, to: id, weight: 1, enabled: true },
     { innov: t.connInnov(id, c.to), from: id, to: c.to, weight: c.weight, enabled: true },
   );
+}
+
+/** Deletes one random hidden node with all its connections, enabled or not. */
+export function deleteNode(g: Genome, rng: Rng): void {
+  const hidden = g.nodes.filter(n => n.kind === 'hidden');
+  if (hidden.length === 0) return;
+  const { id } = rng.pick(hidden);
+  g.nodes = g.nodes.filter(n => n.id !== id);
+  g.conns = g.conns.filter(c => c.from !== id && c.to !== id);
 }

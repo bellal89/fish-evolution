@@ -49,7 +49,7 @@ If all the fish die, click **⟲ Restart**.
 - Fish smell waste and dead bodies. A fish that touches waste ages faster. A dead body has three times that effect.
 - Fish mate with partners whose color they like. Females also like large males.
 
-The first brain connects the senses directly to the moves. Mutations add neurons and connections. A fish senses on every second tick. On the other ticks, its brain uses the last inputs.
+The first brain connects the senses directly to the moves. Mutations add connections, and add or delete neurons. A fish senses on every second tick. On the other ticks, its brain uses the last inputs.
 
 ```mermaid
 flowchart LR

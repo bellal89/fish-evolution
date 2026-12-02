@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { Rng } from '../../src/sim/rng';
 import { CONFIG } from '../../src/sim/config';
-import { InnovationTracker, createMinimalGenome, type Genome } from '../../src/neat/genome';
-import { addNode, mutateGenome } from '../../src/neat/mutate';
+import { InnovationTracker, createMinimalGenome, genomeSize, type Genome } from '../../src/neat/genome';
+import { addNode, deleteNode, mutateGenome } from '../../src/neat/mutate';
 import { io } from './helpers';
 
 /** True if the connection graph (enabled or not) has a directed cycle. */
@@ -30,6 +30,24 @@ test('addNode keeps old conn disabled and adds two', () => {
   expect(g.conns[0].enabled).toBe(false);
   expect(g.conns).toContainEqual({ innov: t.connInnov(0, id), from: 0, to: id, weight: 1, enabled: true });
   expect(g.conns).toContainEqual({ innov: t.connInnov(id, 2), from: id, to: 2, weight: 0.7, enabled: true });
+});
+
+test('deleteNode removes a hidden node with all its conns', () => {
+  const t = new InnovationTracker(20);
+  const g: Genome = { nodes: io(), conns: [{ innov: t.connInnov(0, 2), from: 0, to: 2, weight: 0.7, enabled: true }] };
+  addNode(g, new Rng(1), t);
+  deleteNode(g, new Rng(1));
+  expect(g.nodes).toEqual(io());
+  expect(g.conns).toEqual([{ innov: t.connInnov(0, 2), from: 0, to: 2, weight: 0.7, enabled: false }]);
+});
+
+test('mutateGenome at full rates adds one hidden node and deletes one', () => {
+  const t = new InnovationTracker(20);
+  const rng = new Rng(3);
+  const g = createMinimalGenome(4, 2, rng, t);
+  addNode(g, rng, t);
+  const child = mutateGenome(g, rng, t, 1 / CONFIG.P_DEL_NODE);
+  expect(genomeSize(child).hidden).toBe(1);
 });
 
 test('mutations never create cycles or invalid conns', () => {
